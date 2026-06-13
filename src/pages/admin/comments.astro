@@ -1,0 +1,108 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Comments" page="comments">
+  <div class="mb-6 filter-btn-group" id="filter-group">
+    <button class="filter-btn active" data-status="">All</button>
+    <button class="filter-btn" data-status="PENDING">Pending</button>
+    <button class="filter-btn" data-status="APPROVED">Approved</button>
+    <button class="filter-btn" data-status="REJECTED">Rejected</button>
+    <button class="filter-btn" data-status="SPAM">Spam</button>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body p-0">
+      <table class="admin-table">
+        <thead><tr><th>Content</th><th class="hidden sm:table-cell">Author</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+        <tbody id="comments-body"></tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between px-5 py-3 text-sm text-gray-500" id="comments-pagination">
+      <span id="comments-page-info">Page 1</span>
+      <div class="flex gap-2">
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="comments-prev-page" disabled>Previous</button>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="comments-next-page">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      var status = '';
+      var page = 1;
+      var body = document.getElementById('comments-body');
+      var pageInfo = document.getElementById('comments-page-info');
+      var prevBtn = document.getElementById('comments-prev-page');
+      var nextBtn = document.getElementById('comments-next-page');
+      var totalPages = 1;
+
+      document.querySelectorAll('.filter-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+          this.classList.add('active');
+          status = this.dataset.status;
+          page = 1;
+          load();
+        });
+      });
+
+      async function load() {
+        body.innerHTML = '<tr><td colspan="4" class="text-center py-8"><div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:2rem"><div class="h-4 w-56 admin-skeleton"><div class="admin-skeleton-inner"></div></div><div class="h-4 w-40 admin-skeleton"><div class="admin-skeleton-inner"></div></div></div></td></tr>';
+        var params = '?page=' + page + '&limit=50';
+        if (status) params += '&status=' + status;
+        try {
+          var data = await window.adminFetch('/comments' + params);
+          if (!data || !data.comments || !data.comments.length) {
+            body.innerHTML = '<tr><td colspan="4"><div class="admin-empty"><h3>No comments</h3></div></td></tr>';
+            return;
+          }
+          var total = data.pagination?.total || data.comments.length;
+          totalPages = Math.ceil(total / 50) || 1;
+          pageInfo.textContent = 'Page ' + page + ' of ' + totalPages;
+          prevBtn.disabled = page <= 1;
+          nextBtn.disabled = page >= totalPages;
+          body.innerHTML = data.comments.map(function(c) {
+            var sc = c.status === 'APPROVED' ? 'admin-badge-green' : c.status === 'PENDING' ? 'admin-badge-yellow' : c.status === 'SPAM' ? 'admin-badge-red' : 'admin-badge-gray';
+            return '<tr><td><p class="truncate max-w-xs" style="color:rgba(255,255,255,0.7)">' + window.escapeHtml((c.content || '').substring(0, 100)) + '</p></td>' +
+              '<td class="hidden sm:table-cell text-sm" style="color:rgba(255,255,255,0.3)">' + window.escapeHtml(c.authorName || 'Anonymous') + '</td>' +
+              '<td><span class="admin-badge ' + sc + '">' + (c.status || 'PENDING') + '</span></td>' +
+              '<td class="text-right"><div class="flex gap-1 justify-end">' +
+              (c.status !== 'APPROVED' ? '<button class="admin-btn admin-btn-primary admin-btn-sm approve-btn" data-id="' + window.escapeAttr(c.id) + '">Approve</button>' : '') +
+              (c.status !== 'REJECTED' ? '<button class="admin-btn admin-btn-secondary admin-btn-sm reject-btn" data-id="' + window.escapeAttr(c.id) + '">Reject</button>' : '') +
+              (c.status !== 'SPAM' ? '<button class="admin-btn admin-btn-danger admin-btn-sm spam-btn" data-id="' + window.escapeAttr(c.id) + '">Spam</button>' : '') +
+              '<button class="admin-btn admin-btn-danger admin-btn-sm delete-comment" data-id="' + window.escapeAttr(c.id) + '">Delete</button>' +
+              '</div></td></tr>';
+          }).join('');
+
+          document.querySelectorAll('.approve-btn').forEach(function(b) { b.addEventListener('click', function() { updateStatus(this.dataset.id, 'APPROVED'); }); });
+          document.querySelectorAll('.reject-btn').forEach(function(b) { b.addEventListener('click', function() { updateStatus(this.dataset.id, 'REJECTED'); }); });
+          document.querySelectorAll('.spam-btn').forEach(function(b) { b.addEventListener('click', function() { updateStatus(this.dataset.id, 'SPAM'); }); });
+          document.querySelectorAll('.delete-comment').forEach(function(b) {
+            b.addEventListener('click', function() {
+              window.showConfirm('Delete Comment?', 'This action cannot be undone.', async function() {
+                try { await window.adminFetch('/comments/' + b.dataset.id, { method: 'DELETE' }); window.showToast('Deleted', 'success'); load(); }
+                catch(e) { window.showToast(e.message, 'error'); }
+              });
+            });
+          });
+        } catch(e) {
+          body.innerHTML = '<tr><td colspan="4" class="text-center py-8" style="color:#f87171">Failed to load.</td></tr>';
+        }
+      }
+
+      async function updateStatus(id, newStatus) {
+        try {
+          await window.adminFetch('/comments/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status: newStatus }) });
+          window.showToast('Updated', 'success');
+          load();
+        } catch(e) { window.showToast(e.message, 'error'); }
+      }
+
+      prevBtn.addEventListener('click', function() { if (page > 1) { page--; load(); } });
+      nextBtn.addEventListener('click', function() { page++; load(); });
+
+      load();
+    })();
+  </script>
+</AdminLayout>

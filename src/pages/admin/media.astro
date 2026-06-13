@@ -1,0 +1,174 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Media Library" page="media">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex gap-2 items-center">
+      <input id="search-media" class="admin-input" style="width:auto;min-width:200px;" placeholder="Search files..." />
+      <span id="media-count" class="text-xs" style="color:rgba(255,255,255,0.2);font-family:'JetBrains Mono',monospace"></span>
+    </div>
+    <label class="admin-btn admin-btn-primary admin-btn-sm cursor-pointer" id="upload-btn">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      <span id="upload-text">Upload</span>
+      <input type="file" id="file-upload" accept="image/*" multiple class="hidden" />
+    </label>
+  </div>
+
+  <div id="media-grid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div class="admin-card aspect-square flex items-center justify-center">
+      <div class="h-8 w-8 animate-spin rounded-full border-b-2 border-[#00b4d8]"></div>
+    </div>
+  </div>
+
+  <div id="media-empty" class="admin-card hidden">
+    <div class="admin-empty">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <h3>No media yet</h3>
+      <p>Upload images to use in your articles.</p>
+    </div>
+  </div>
+
+  <div id="media-pagination" class="flex items-center justify-between px-1 py-3 text-sm" style="color:rgba(255,255,255,0.3);display:none">
+    <span id="media-page-info">Page 1</span>
+    <div class="flex gap-2">
+      <button class="admin-btn admin-btn-secondary admin-btn-sm" id="media-prev-page" disabled>Previous</button>
+      <button class="admin-btn admin-btn-secondary admin-btn-sm" id="media-next-page">Next</button>
+    </div>
+  </div>
+
+  <div id="media-modal" class="modal-overlay" onclick="if(event.target===this)closeMediaModal()">
+    <div class="modal-content" style="max-width:36rem">
+      <div style="border-radius:0.5rem;overflow:hidden;background:rgba(0,0,0,0.5);margin:-1.5rem -1.5rem 1rem -1.5rem">
+        <img id="media-preview" class="w-full max-h-80 object-contain" style="display:block" />
+      </div>
+      <p id="media-filename" class="text-sm font-medium text-white truncate" style="font-family:'Plus Jakarta Sans',sans-serif"></p>
+      <p id="media-info" class="text-xs mt-1" style="color:rgba(255,255,255,0.3)"></p>
+      <div class="flex gap-2 mt-4">
+        <input id="media-alt" class="admin-input text-sm flex-1" placeholder="Alt text description" />
+        <button id="media-save-alt" class="admin-btn admin-btn-primary admin-btn-sm">Save</button>
+        <button id="media-delete" class="admin-btn admin-btn-danger admin-btn-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var grid = document.getElementById('media-grid');
+      var empty = document.getElementById('media-empty');
+      var searchInput = document.getElementById('search-media');
+      var countEl = document.getElementById('media-count');
+      var pagination = document.getElementById('media-pagination');
+      var pageInfo = document.getElementById('media-page-info');
+      var prevBtn = document.getElementById('media-prev-page');
+      var nextBtn = document.getElementById('media-next-page');
+      var uploadBtn = document.getElementById('upload-btn');
+      var uploadText = document.getElementById('upload-text');
+      var fileUpload = document.getElementById('file-upload');
+      var debounceTimer;
+      var page = 1;
+      var totalPages = 1;
+
+      window.closeMediaModal = function() {
+        document.getElementById('media-modal').classList.remove('open');
+      };
+
+      async function loadMedia() {
+        var search = searchInput.value.trim();
+        var params = '?page=' + page + '&limit=30';
+        if (search) params += '&search=' + encodeURIComponent(search);
+        try {
+          var data = await window.adminFetch('/media' + params);
+          if (!data || !data.media || !data.media.length) {
+            grid.classList.add('hidden');
+            empty.classList.remove('hidden');
+            pagination.style.display = 'none';
+            countEl.textContent = '';
+            return;
+          }
+          grid.classList.remove('hidden');
+          empty.classList.add('hidden');
+          var total = data.pagination?.total || data.media.length;
+          totalPages = Math.ceil(total / 30) || 1;
+          pageInfo.textContent = 'Page ' + page + ' of ' + totalPages;
+          prevBtn.disabled = page <= 1;
+          nextBtn.disabled = page >= totalPages;
+          pagination.style.display = 'flex';
+          countEl.textContent = total + ' files';
+          grid.innerHTML = data.media.map(function(m) {
+            var src = (m.thumbnailUrl || m.url || '');
+            var size = m.size ? (m.size / 1024).toFixed(0) + 'KB' : '';
+            return '<div class="media-item admin-card overflow-hidden cursor-pointer transition-all group" data-id="' + window.escapeAttr(m.id) + '" data-url="' + window.escapeAttr(m.url || '') + '" data-name="' + window.escapeAttr(m.originalName || 'file') + '" data-size="' + window.escapeAttr(size) + '" data-alt="' + window.escapeAttr(m.altText || '') + '" data-width="' + (m.width || '') + '" data-height="' + (m.height || '') + '">' +
+              '<div class="aspect-square bg-black/30 flex items-center justify-center overflow-hidden">' +
+              '<img src="' + src + '" alt="' + window.escapeAttr(m.altText || m.originalName) + '" class="h-full w-full object-cover group-hover:scale-105 transition-transform" loading="lazy" onerror="this.src=\'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23333%22><path d=%22M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z%22/></svg>\';this.style.object-fit=\'contain\';this.style.padding=\'2rem\'" />' +
+              '</div>' +
+              '<div class="p-2"><p class="text-xs truncate" style="color:rgba(255,255,255,0.4)">' + window.escapeHtml(m.originalName || 'file') + '</p></div></div>';
+          }).join('');
+
+          document.querySelectorAll('.media-item').forEach(function(el) {
+            el.addEventListener('click', function() {
+              var modal = document.getElementById('media-modal');
+              document.getElementById('media-preview').src = el.dataset.url || '';
+              document.getElementById('media-filename').textContent = el.dataset.name;
+              document.getElementById('media-info').textContent = el.dataset.size + (el.dataset.width ? ' | ' + el.dataset.width + 'x' + el.dataset.height : '');
+              document.getElementById('media-alt').value = el.dataset.alt;
+              document.getElementById('media-save-alt').dataset.id = el.dataset.id;
+              document.getElementById('media-delete').dataset.id = el.dataset.id;
+              modal.classList.add('open');
+            });
+          });
+        } catch(e) {
+          grid.innerHTML = '<div class="col-span-full text-center py-8" style="color:#f87171">Failed to load media.</div>';
+        }
+      }
+
+      loadMedia();
+      searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() { page = 1; loadMedia(); }, 300);
+      });
+      prevBtn.addEventListener('click', function() { if (page > 1) { page--; loadMedia(); } });
+      nextBtn.addEventListener('click', function() { page++; loadMedia(); });
+
+      fileUpload.addEventListener('change', async function(e) {
+        var files = e.target.files;
+        if (!files.length) return;
+        var formData = new FormData();
+        for (var i = 0; i < files.length; i++) formData.append('files', files[i]);
+        uploadBtn.classList.add('opacity-50', 'pointer-events-none');
+        uploadText.textContent = 'Uploading ' + files.length + ' file(s)...';
+        try {
+          await window.adminFetch('/media/upload/bulk', { method: 'POST', body: formData, headers: {} });
+          window.showToast('Uploaded ' + files.length + ' file(s)!', 'success');
+          loadMedia();
+        } catch(e) {
+          window.showToast(e.message || 'Upload failed', 'error');
+        }
+        uploadBtn.classList.remove('opacity-50', 'pointer-events-none');
+        uploadText.textContent = 'Upload';
+        this.value = '';
+      });
+
+      document.getElementById('media-save-alt').addEventListener('click', async function() {
+        var id = this.dataset.id;
+        var alt = document.getElementById('media-alt').value;
+        try {
+          await window.adminFetch('/media/' + id, { method: 'PUT', body: JSON.stringify({ altText: alt }) });
+          window.showToast('Alt text saved', 'success');
+        } catch(e) { window.showToast(e.message, 'error'); }
+      });
+
+      document.getElementById('media-delete').addEventListener('click', function() {
+        var id = this.dataset.id;
+        window.showConfirm('Delete Media?', 'This cannot be undone.', async function() {
+          try {
+            await window.adminFetch('/media/' + id, { method: 'DELETE' });
+            document.getElementById('media-modal').classList.remove('open');
+            window.showToast('Deleted', 'success');
+            loadMedia();
+          } catch(e) { window.showToast(e.message, 'error'); }
+        });
+      });
+    })();
+  </script>
+</AdminLayout>

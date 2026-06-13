@@ -1,0 +1,118 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Tags" page="tags">
+  <div class="mb-6 flex items-center justify-between">
+    <p class="text-sm" style="color:rgba(255,255,255,0.3);font-family:'JetBrains Mono',monospace">Manage content tags</p>
+    <button class="admin-btn admin-btn-primary admin-btn-sm" id="add-tag-btn">+ Add Tag</button>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body p-0">
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Slug</th><th class="text-right">Actions</th></tr></thead>
+        <tbody id="tags-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="tag-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3 class="modal-title" id="tag-modal-title">Add Tag</h3>
+      <div class="space-y-3 mt-4">
+        <div><label class="admin-label">Name</label><input id="tag-name" class="admin-input" /></div>
+        <div><label class="admin-label">Slug</label><input id="tag-slug" class="admin-input font-mono" /></div>
+      </div>
+      <div class="modal-actions mt-6">
+        <button class="admin-btn admin-btn-secondary" onclick="document.getElementById('tag-modal').classList.remove('open')">Cancel</button>
+        <button class="admin-btn admin-btn-primary" id="tag-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      var editingId = null;
+      var body = document.getElementById('tags-body');
+      var nameInput = document.getElementById('tag-name');
+      var slugInput = document.getElementById('tag-slug');
+      var modal = document.getElementById('tag-modal');
+
+      function slugify(v) { return v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+      async function load() {
+        body.innerHTML = '<tr><td colspan="3" class="text-center py-8"><div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:2rem"><div class="h-4 w-40 admin-skeleton"><div class="admin-skeleton-inner"></div></div><div class="h-4 w-24 admin-skeleton"><div class="admin-skeleton-inner"></div></div></div></td></tr>';
+        try {
+          var data = await window.adminFetch('/tags');
+          var tags = data && data.tags ? data.tags : [];
+          if (!tags || !tags.length) {
+            body.innerHTML = '<tr><td colspan="3"><div class="admin-empty"><h3>No tags</h3></div></td></tr>';
+            return;
+          }
+          body.innerHTML = tags.map(function(t) {
+            return '<tr><td class="font-medium text-white">' + window.escapeHtml(t.name || '') + '</td><td class="font-mono text-xs" style="color:rgba(255,255,255,0.3)">' + window.escapeHtml(t.slug || '') + '</td>' +
+              '<td class="text-right"><div class="flex gap-1 justify-end">' +
+              '<button class="admin-btn admin-btn-secondary admin-btn-sm edit-tag" data-id="' + window.escapeAttr(t.id) + '" data-name="' + window.escapeAttr(t.name) + '" data-slug="' + window.escapeAttr(t.slug || '') + '">Edit</button>' +
+              '<button class="admin-btn admin-btn-danger admin-btn-sm delete-tag" data-id="' + window.escapeAttr(t.id) + '" data-name="' + window.escapeAttr(t.name) + '">Delete</button></div></td></tr>';
+          }).join('');
+          document.querySelectorAll('.edit-tag').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              editingId = this.dataset.id;
+              nameInput.value = this.dataset.name;
+              slugInput.value = this.dataset.slug;
+              document.getElementById('tag-modal-title').textContent = 'Edit Tag';
+              modal.classList.add('open');
+            });
+          });
+          document.querySelectorAll('.delete-tag').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var id = this.dataset.id;
+              var name = this.dataset.name;
+              window.showConfirm('Delete "' + name + '"?', 'This will remove the tag from all articles.', async function() {
+                try { await window.adminFetch('/tags/' + id, { method: 'DELETE' }); window.showToast('Deleted', 'success'); load(); }
+                catch(e) { window.showToast(e.message, 'error'); }
+              });
+            });
+          });
+        } catch(e) {
+          body.innerHTML = '<tr><td colspan="3" class="text-center py-8" style="color:#f87171">Failed to load.</td></tr>';
+        }
+      }
+
+      document.getElementById('add-tag-btn').addEventListener('click', function() {
+        editingId = null;
+        nameInput.value = '';
+        slugInput.value = '';
+        document.getElementById('tag-modal-title').textContent = 'Add Tag';
+        modal.classList.add('open');
+      });
+
+      nameInput.addEventListener('input', function() {
+        if (!editingId && !slugInput.dataset.edited) {
+          slugInput.value = slugify(nameInput.value);
+        }
+      });
+      slugInput.addEventListener('input', function() { slugInput.dataset.edited = 'true'; });
+
+      document.getElementById('tag-save-btn').addEventListener('click', async function() {
+        var name = nameInput.value.trim();
+        var slug = slugInput.value.trim();
+        if (!name) { window.showToast('Name is required', 'error'); return; }
+        try {
+          if (editingId) {
+            await window.adminFetch('/tags/' + editingId, { method: 'PUT', body: JSON.stringify({ name, slug }) });
+            window.showToast('Updated!', 'success');
+          } else {
+            await window.adminFetch('/tags', { method: 'POST', body: JSON.stringify({ name, slug }) });
+            window.showToast('Created!', 'success');
+          }
+          modal.classList.remove('open');
+          load();
+        } catch(e) { window.showToast(e.message, 'error'); }
+      });
+
+      load();
+    })();
+  </script>
+</AdminLayout>

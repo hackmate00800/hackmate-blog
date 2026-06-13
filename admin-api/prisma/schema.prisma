@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  username      String    @unique
+  password      String
+  name          String
+  role          String    @default("AUTHOR")
+  bio           String?
+  avatar        String?
+  isTwoFactorEnabled Boolean @default(false)
+  twoFactorSecret  String?
+  isActive      Boolean   @default(true)
+  refreshToken  String?
+  resetToken    String?
+  resetTokenExp DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  articles      Article[]
+  comments      Comment[]
+  media         Media[]
+  activityLogs  ActivityLog[]
+  notifications Notification[]
+  sessions      Session[]
+  videos        Video[]
+
+  @@map("users")
+}
+
+// Role: SUPER_ADMIN, EDITOR, AUTHOR
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  icon        String?
+  parentId    String?
+  parent      Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryParent")
+  seoTitle    String?
+  seoDesc     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  articles    Article[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  articles  ArticleTag[]
+
+  @@map("tags")
+}
+
+model Article {
+  id            String     @id @default(cuid())
+  title         String
+  slug          String     @unique
+  content       String     
+  excerpt       String?    
+  metaTitle     String?
+  metaDesc      String?
+  metaKeywords  String?
+  canonicalUrl  String?
+  ogImage       String?
+  focusKeyword  String?
+  status        String        @default("DRAFT")
+  featured      Boolean    @default(false)
+  allowComments Boolean    @default(true)
+  viewCount     Int        @default(0)
+  readingTime   Int        @default(0)
+  publishedAt   DateTime?
+  scheduledAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  authorId      String
+  author        User       @relation(fields: [authorId], references: [id])
+  categoryId    String?
+  category      Category?  @relation(fields: [categoryId], references: [id])
+  tags          ArticleTag[]
+  comments      Comment[]
+  media         Media[]
+
+  @@map("articles")
+}
+
+// ArticleStatus: DRAFT, SCHEDULED, PUBLISHED, ARCHIVED
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@map("article_tags")
+}
+
+model Comment {
+  id          String        @id @default(cuid())
+  content     String        
+  status      String        @default("PENDING")
+  authorName  String?
+  authorEmail String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  articleId   String
+  article     Article       @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  parentId    String?
+  parent      Comment?      @relation("CommentParent", fields: [parentId], references: [id])
+  replies     Comment[]     @relation("CommentParent")
+
+  @@map("comments")
+}
+
+// CommentStatus: PENDING, APPROVED, REJECTED, SPAM
+
+model Media {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  altText      String?
+  caption      String?
+  folder       String?  @default("default")
+  url          String
+  thumbnailUrl String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  articleId    String?
+  article      Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  @@map("media")
+}
+
+model Video {
+  id          String   @id @default(cuid())
+  title       String
+  description String?  
+  youtubeId   String
+  youtubeUrl  String
+  thumbnail   String?
+  duration    String?
+  embedUrl    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@map("videos")
+}
+
+model Subscriber {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  name       String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("subscribers")
+}
+
+model Analytics {
+  id        String   @id @default(cuid())
+  date      DateTime
+  pageUrl   String?
+  visitorIp String?
+  userAgent String?
+  referrer  String?
+  deviceType String?
+  country   String?
+  createdAt DateTime @default(now())
+
+  @@map("analytics")
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String 
+  group String @default("general")
+
+  @@map("settings")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  message   String   
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String?
+  entityId  String?
+  details   String?  
+  ipAddress String?
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("activity_logs")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}

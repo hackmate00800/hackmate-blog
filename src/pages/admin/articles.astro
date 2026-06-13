@@ -1,0 +1,118 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Articles" page="articles">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex gap-2 flex-wrap">
+      <select id="status-filter" class="admin-input" style="width:auto;min-width:130px;">
+        <option value="">All Status</option>
+        <option value="DRAFT">Drafts</option>
+        <option value="PUBLISHED">Published</option>
+        <option value="SCHEDULED">Scheduled</option>
+        <option value="ARCHIVED">Archived</option>
+      </select>
+      <input id="search-input" class="admin-input" style="width:auto;min-width:200px;" placeholder="Search articles..." />
+    </div>
+    <a href="/admin/articles/new" class="admin-btn admin-btn-primary admin-btn-sm">+ New Article</a>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body p-0 overflow-x-auto">
+      <table class="admin-table" id="articles-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th class="hidden sm:table-cell">Status</th>
+            <th class="hidden md:table-cell">Views</th>
+            <th class="hidden md:table-cell">Date</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="articles-body">
+          <tr><td colspan="5" class="text-center py-8 text-gray-500">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex items-center justify-between px-5 py-3 text-sm text-gray-500" id="pagination">
+      <span id="page-info">Page 1</span>
+      <div class="flex gap-2">
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="prev-page" disabled>Previous</button>
+        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="next-page">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var page = 1;
+      var statusFilter = document.getElementById('status-filter');
+      var searchInput = document.getElementById('search-input');
+      var tbody = document.getElementById('articles-body');
+      var pageInfo = document.getElementById('page-info');
+      var prevBtn = document.getElementById('prev-page');
+      var nextBtn = document.getElementById('next-page');
+      var debounceTimer;
+
+      async function loadArticles() {
+        var params = '?page=' + page + '&limit=15';
+        var status = statusFilter.value;
+        var search = searchInput.value.trim();
+        if (status) params += '&status=' + status;
+        if (search) params += '&search=' + encodeURIComponent(search);
+
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500">Loading...</td></tr>';
+
+        try {
+          var data = await window.adminFetch('/articles' + params);
+          if (!data || !data.articles || !data.articles.length) {
+            tbody.innerHTML = '<tr><td colspan="5"><div class="admin-empty"><h3>No articles found</h3><p>Create your first article to get started.</p></div></td></tr>';
+            return;
+          }
+          tbody.innerHTML = data.articles.map(function(a) {
+            var sc = a.status === 'PUBLISHED' ? 'admin-badge-green' : a.status === 'DRAFT' ? 'admin-badge-yellow' : a.status === 'SCHEDULED' ? 'admin-badge-blue' : 'admin-badge-gray';
+            var date = a.publishedAt || a.createdAt || '';
+            var d = date ? new Date(date).toLocaleDateString() : '';
+            return '<tr>' +
+              '<td class="max-w-xs"><div class="font-medium text-white truncate">' + window.escapeHtml(a.title || 'Untitled') + '</div></td>' +
+              '<td class="hidden sm:table-cell"><span class="admin-badge ' + sc + '">' + (a.status || 'DRAFT') + '</span></td>' +
+              '<td class="hidden md:table-cell">' + (a.viewCount || 0) + '</td>' +
+              '<td class="hidden md:table-cell text-gray-500">' + d + '</td>' +
+              '<td class="text-right"><div class="flex gap-1 justify-end">' +
+              '<a href="/admin/articles/edit?id=' + window.escapeAttr(a.id) + '" class="admin-btn admin-btn-secondary admin-btn-sm">Edit</a>' +
+              '<button class="admin-btn admin-btn-danger admin-btn-sm delete-article" data-id="' + window.escapeAttr(a.id) + '" data-title="' + window.escapeAttr(a.title || 'Untitled') + '">Delete</button></div></td>' +
+              '</tr>';
+          }).join('');
+
+          var total = data.pagination?.total || data.articles.length;
+          var totalPages = Math.ceil(total / 15);
+          pageInfo.textContent = 'Page ' + page + ' of ' + (totalPages || 1);
+          prevBtn.disabled = page <= 1;
+          nextBtn.disabled = page >= totalPages;
+
+          document.querySelectorAll('.delete-article').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var id = this.dataset.id;
+              var title = this.dataset.title;
+              window.showConfirm('Delete "' + title + '"?', 'This action cannot be undone. All data will be permanently removed.', async function() {
+                try { await window.adminFetch('/articles/' + id, { method: 'DELETE' }); window.showToast('Deleted', 'success'); loadArticles(); }
+                catch(e) { window.showToast(e.message, 'error'); }
+              });
+            });
+          });
+        } catch(e) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-red-400">Failed to load articles.</td></tr>';
+        }
+      }
+
+      loadArticles();
+      statusFilter.addEventListener('change', function() { page = 1; loadArticles(); });
+      searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() { page = 1; loadArticles(); }, 300);
+      });
+      prevBtn.addEventListener('click', function() { if (page > 1) { page--; loadArticles(); } });
+      nextBtn.addEventListener('click', function() { page++; loadArticles(); });
+    })();
+  </script>
+</AdminLayout>

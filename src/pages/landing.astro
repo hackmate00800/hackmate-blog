@@ -1,0 +1,211 @@
+---
+import '../styles/global.css';
+import LoadingScreen from '../components/LoadingScreen.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" href="/favicon.png" />
+    <meta name="generator" content={Astro.generator} />
+    <title>Hackmate — Brand Landing</title>
+    <meta name="description" content="Crafting Awesome Stories and Killer Designs to Make Brand Stand Out" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..700&family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet" />
+    <script>
+      (function() {
+        const stored = localStorage.getItem('theme');
+        const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'dark' || (!stored && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body style="margin: 0; background: #030303; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; min-height: 100dvh;">
+    <LoadingScreen logoSelector="#nav a[href='/'] img">
+    <canvas id="bg-canvas" style="position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.6;"></canvas>
+
+    <div id="nav" style="position: fixed; top: 0; left: 0; right: 0; z-index: 50; padding: 24px 48px; display: flex; align-items: center; justify-content: space-between; transition: background 0.4s;">
+      <a href="/" style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em; text-decoration: none; color: #fff; display: flex; align-items: center; gap: 10px;">
+        <span class="inline-flex dark:hidden p-1 rounded-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-cyan-500/15 hover:border-cyan-400/20 border border-transparent" style="background:rgba(0,0,0,0.05);flex-shrink:0">
+          <img src="/hackmatelight.png" alt="HackMate" style="width: 100px; height: 100px; border-radius: 14px; object-fit: cover; display: block;" />
+        </span>
+        <span class="hidden dark:inline-flex p-1 rounded-xl transition-all duration-300 hover:scale-110 hover:shadow-lg hover:shadow-purple-500/15 hover:border-purple-400/20 border border-transparent" style="background:rgba(255,255,255,0.06);flex-shrink:0">
+          <img src="/hackmatedark.png" alt="HackMate" style="width: 100px; height: 100px; border-radius: 14px; object-fit: cover; display: block;" />
+        </span>
+      </a>
+      <div style="display: flex; align-items: center; gap: 32px;">
+        <a href="#" style="color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Home</a>
+        <a href="#" style="color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Cases</a>
+        <a href="#" style="color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Library</a>
+        <a href="#" style="color: rgba(255,255,255,0.5); text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.5)'">Resources</a>
+        <a href="#" style="padding: 8px 20px; border-radius: 9999px; font-size: 13px; font-weight: 600; text-decoration: none; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); color: #fff; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">Let's Talk</a>
+      </div>
+    </div>
+
+    <main style="position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 120px 24px 80px; text-align: center;">
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 32px; opacity: 0; animation: fadeUp 0.8s 0.3s forwards;">
+        {["AI", "WEB3", "UI", "3D", "MOTION"].map((tag, i) => (
+          <span key={tag}
+            style="padding: 6px 16px; border-radius: 9999px; font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.6); animation: fadeUp 0.6s {0.4 + i * 0.1}s forwards; opacity: 0;"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      <h1 style="margin: 0; font-size: clamp(40px, 8vw, 72px); font-weight: 500; line-height: 1.04; letter-spacing: -0.03em; max-width: 900px; opacity: 0; animation: fadeUp 1s 0.5s forwards;">
+        We're Building
+        <br />
+        <span style="background: linear-gradient(135deg, #00b4d8, #c77dff, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 600;">
+          Cool Experiences
+        </span>
+      </h1>
+
+      <p style="margin: 20px 0 0; font-size: 16px; line-height: 1.6; color: #787883; max-width: 560px; opacity: 0; animation: fadeUp 0.8s 0.7s forwards;">
+        Crafting Awesome Stories and Killer Designs to Make Brand Stand Out
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 40px; opacity: 0; animation: fadeUp 0.8s 0.9s forwards;">
+        <a href="/" style="padding: 14px 32px; border-radius: 9999px; font-size: 14px; font-weight: 600; text-decoration: none; background: linear-gradient(135deg, #00b4d8, #0090b0); color: #000; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 30px rgba(0,180,216,0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+          Contact Us
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+        </a>
+        <a href="/" style="padding: 14px 32px; border-radius: 9999px; font-size: 14px; font-weight: 600; text-decoration: none; border: 1px solid rgba(255,255,255,0.1); color: #fff; transition: all 0.3s; background: transparent;" onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.1)'">
+          Read Blog
+        </a>
+      </div>
+    </main>
+
+    <footer style="position: relative; z-index: 1; text-align: center; padding: 32px 24px; border-top: 1px solid rgba(255,255,255,0.04);">
+      <p style="margin: 0; font-size: 13px; color: rgba(255,255,255,0.25); font-family: 'Inter', sans-serif;">
+        &copy; {new Date().getFullYear()} Hackmate. All rights reserved.
+      </p>
+    </footer>
+
+    <style>
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      #nav.scrolled {
+        background: rgba(3,3,3,0.85);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+      }
+    </style>
+
+    </LoadingScreen>
+
+    <script>
+      // Nav scroll effect
+      const nav = document.getElementById('nav');
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            nav.classList.toggle('scrolled', window.scrollY > 40);
+            ticking = false;
+          });
+          ticking = true;
+        }
+      });
+
+      // Canvas particle background (dot-matrix inspired)
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+      const COUNT = 120;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      class Particle {
+        constructor() {
+          this.reset();
+        }
+        reset() {
+          this.x = Math.random() * w;
+          this.y = Math.random() * h;
+          this.size = Math.random() * 1.5 + 0.5;
+          this.speedX = (Math.random() - 0.5) * 0.3;
+          this.speedY = (Math.random() - 0.5) * 0.3;
+          this.opacity = Math.random() * 0.5 + 0.15;
+        }
+        update() {
+          this.x += this.speedX;
+          this.y += this.speedY;
+          if (this.x < 0 || this.x > w) this.speedX *= -1;
+          if (this.y < 0 || this.y > h) this.speedY *= -1;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0, 180, 216, ${this.opacity})`;
+          ctx.fill();
+        }
+      }
+
+      function init() {
+        resize();
+        particles = Array.from({ length: COUNT }, () => new Particle());
+      }
+
+      let mouseX = -1000, mouseY = -1000;
+      window.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+      window.addEventListener('resize', resize);
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach((p) => {
+          p.update();
+          p.draw();
+        });
+
+        // Draw connections
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 140) {
+              ctx.beginPath();
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.strokeStyle = `rgba(0, 180, 216, ${0.06 * (1 - dist / 140)})`;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Mouse connection
+        particles.forEach((p) => {
+          const dx = p.x - mouseX;
+          const dy = p.y - mouseY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 200) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouseX, mouseY);
+            ctx.strokeStyle = `rgba(199, 125, 255, ${0.1 * (1 - dist / 200)})`;
+            ctx.stroke();
+          }
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      init();
+      animate();
+    </script>
+  </body>
+</html>

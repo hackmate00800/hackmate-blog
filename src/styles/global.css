@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-primary: #00b4d8;
+  --color-secondary: #c77dff;
+  --color-accent-cyan: #00f0ff;
+  --color-accent-green: #60f1ad;
+
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+/* Light theme (default) */
+:root {
+  --color-bg: #f5f5f0;
+  --color-surface: #e8e8e3;
+  --color-surface-elevated: #fff;
+  --color-text-primary: #1c1c1a;
+  --color-text-secondary: #8c8c86;
+  --color-border: #d4d4d0;
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(0, 0, 0, 0.06);
+  --glass-hover-bg: rgba(255, 255, 255, 0.8);
+  --glass-hover-border: rgba(0, 180, 216, 0.2);
+  --nav-bg: rgba(245, 245, 240, 0.7);
+  --code-bg: rgba(0, 0, 0, 0.04);
+}
+
+/* Dark theme */
+.dark {
+  --color-bg: #030303;
+  --color-surface: #1a1a1a;
+  --color-surface-elevated: #222;
+  --color-text-primary: #fff;
+  --color-text-secondary: #a1a1aa;
+  --color-border: #2a2a2a;
+  --glass-bg: rgba(34, 34, 34, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.06);
+  --glass-hover-bg: rgba(42, 42, 42, 0.8);
+  --glass-hover-border: rgba(0, 180, 216, 0.2);
+  --nav-bg: rgba(3, 3, 3, 0.7);
+  --code-bg: rgba(255, 255, 255, 0.06);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: #000;
+}
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  background: var(--glass-hover-bg);
+  border-color: var(--glass-hover-border);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0, 180, 216, 0.08);
+}
+
+.gradient-border {
+  position: relative;
+}
+
+.gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary), var(--color-accent-cyan));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}

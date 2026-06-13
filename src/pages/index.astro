@@ -1,0 +1,1108 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import PremiumCard from '../components/PremiumCard.astro';
+import { getCollection, render } from 'astro:content';
+
+const posts = await getCollection('blog');
+const sortedPosts = posts.sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+const featured = sortedPosts[0];
+const rest = sortedPosts.slice(1);
+
+const allTags = [...new Set(posts.flatMap((p) => p.data.tags))];
+
+const postsWithContent = await Promise.all(
+  sortedPosts.map(async (post) => {
+    const { Content } = await render(post);
+    const words = post.body ? post.body.split(/\s+/).length : 0;
+    return {
+      slug: post.id.replace(/\.md$/, ''),
+      title: post.data.title,
+      description: post.data.description,
+      pubDate: post.data.pubDate,
+      tags: post.data.tags,
+      readingTime: Math.max(1, Math.ceil(words / 200)),
+      dateStr: post.data.pubDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+      Content,
+    };
+  })
+);
+---
+
+<Layout title="Hackmate — Blog" description="A blog about web development, design, and technology.">
+  <Header />
+
+  <section class="relative overflow-hidden" style="padding: 96px 0 72px;">
+    <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,180,216,0.12), transparent), radial-gradient(ellipse 50% 50% at 80% 80%, rgba(199,125,255,0.08), transparent);"></div>
+    <div class="relative mx-auto max-w-6xl px-6">
+      <div class="mx-auto max-w-3xl text-center">
+        <div class="mb-6 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium uppercase tracking-[0.12em]" style="border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--color-primary); font-family: 'JetBrains Mono', monospace;">
+          <span class="h-1.5 w-1.5 rounded-full" style="background: var(--color-primary); box-shadow: 0 0 6px var(--color-primary);"></span>
+          Latest insights
+        </div>
+        <div id="hero-quotes" class="hero-quotes relative select-none" style="min-height: 240px;">
+          <div class="hero-aurora pointer-events-none absolute inset-0 overflow-hidden rounded-full opacity-30" aria-hidden="true"></div>
+          <div id="hero-scan-line" class="hero-scan-line pointer-events-none fixed z-10 h-px" aria-hidden="true"></div>
+
+          <h1 class="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl" style="font-family: 'Plus Jakarta Sans', sans-serif; line-height: 1.2; letter-spacing: -0.03em; color: var(--color-text-primary);">
+            <span class="hero-anchor" style="transition:none!important;opacity:1;transform:none;filter:none;">Where ideas</span>
+            <br />
+            <span id="hero-line" class="hero-line relative" style="display: inline-block; max-width: 100%; background: linear-gradient(135deg, #00b4d8, #c77dff, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; will-change: filter, transform;">
+              <span id="hero-line-chars"></span>
+              <span id="hero-line-particles" class="pointer-events-none absolute inset-0" aria-hidden="true"></span>
+            </span>
+          </h1>
+
+          <div class="relative mx-auto" style="margin-top: 1.5rem;">
+            <p id="hero-desc" class="hero-desc text-lg leading-relaxed sm:text-xl" style="color: var(--color-text-secondary);">
+              Exploring cybersecurity, software, AI, and the systems shaping our connected future.
+            </p>
+          </div>
+
+          <div id="hero-dots" class="mt-8 flex items-center justify-center gap-2"></div>
+        </div>
+        <div class="mt-8 flex items-center justify-center gap-4">
+          <a
+            href="#posts"
+            class="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold no-underline transition-all hover:opacity-90"
+            style="background: linear-gradient(135deg, #00b4d8, #0090b0); color: #000;"
+          >
+            Read the blog
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="mx-auto max-w-6xl px-6 py-8 pb-24" id="posts">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-xl font-bold tracking-tight" style="color: var(--color-text-primary); font-family: 'Plus Jakarta Sans', sans-serif;">All posts</h2>
+      <div class="flex flex-wrap gap-2">
+        <button
+          class="tag-btn rounded-lg px-3 py-1.5 text-xs font-medium transition-all"
+          style="background: #00b4d8; color: #000; border: none;"
+          data-tag="all"
+        >
+          All
+        </button>
+        {allTags.map((tag) => (
+          <button
+            class="tag-btn rounded-lg px-3 py-1.5 text-xs font-medium transition-all"
+            style="border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--color-text-secondary);"
+            data-tag={tag}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="post-item mb-10">
+      <PremiumCard
+        title={featured.data.title}
+        description={featured.data.description}
+        pubDate={featured.data.pubDate}
+        category={featured.data.tags[0]}
+        tags={featured.data.tags}
+        slug={featured.id.replace(/\.md$/, "")}
+        body={featured.body}
+        featured={true}
+      />
+    </div>
+
+    <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {rest.map((post) => (
+        <div class="post-item">
+          <PremiumCard
+            title={post.data.title}
+            description={post.data.description}
+            pubDate={post.data.pubDate}
+            category={post.data.tags[0]}
+            tags={post.data.tags}
+            slug={post.id.replace(/\.md$/, "")}
+            body={post.body}
+          />
+        </div>
+      ))}
+    </div>
+  </main>
+
+  <!-- Pre-rendered article bodies (hidden) -->
+  {postsWithContent.map(({ slug, Content }) => (
+    <div id={`article-body-${slug}`} style="display:none" aria-hidden="true"><Content /></div>
+  ))}
+
+  <!-- Article Overlay -->
+  <div id="article-overlay" class="article-overlay" aria-hidden="true" style="display:none;">
+    <div class="article-overlay-bg" id="article-overlay-bg"></div>
+    <div class="article-grid-bg" id="article-grid-bg" aria-hidden="true"></div>
+    <div class="article-scan-line-overlay" id="article-scan-line-overlay" aria-hidden="true"></div>
+    <div id="morph-image" class="morph-el" style="position:fixed;z-index:60;border-radius:0;overflow:hidden;pointer-events:none;"></div>
+    <div id="morph-title" class="morph-el" style="position:fixed;z-index:60;pointer-events:none;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;letter-spacing:-0.02em;color:var(--color-text-primary);"></div>
+
+    <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+
+    <div id="article-view" class="article-view" style="display:none;">
+      <div class="article-view-inner" style="max-width:48rem;margin:0 auto;padding:0 24px;">
+        <button id="article-close-btn" class="article-close-btn" aria-label="Close article">&larr; Back</button>
+        <div id="article-view-image-wrapper" class="article-view-image-wrapper">
+          <img id="article-view-image" class="article-view-image" alt="" />
+        </div>
+        <header id="article-view-header" class="article-view-header">
+          <div id="article-view-meta" class="article-view-meta"></div>
+          <h1 id="article-view-title" class="article-view-title"></h1>
+          <p id="article-view-desc" class="article-view-desc"></p>
+        </header>
+        <div id="article-view-body" class="article-view-body prose-custom"></div>
+      </div>
+    </div>
+  </div>
+
+  <Footer />
+</Layout>
+
+<script>
+  const buttons = document.querySelectorAll('.tag-btn');
+  const items = document.querySelectorAll('.post-item');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tag = btn.dataset.tag;
+      buttons.forEach((b) => {
+        b.style.background = 'var(--glass-bg)';
+        b.style.color = 'var(--color-text-secondary)';
+        b.style.border = '1px solid var(--glass-border)';
+      });
+      btn.style.background = '#00b4d8';
+      btn.style.color = '#000';
+      btn.style.border = 'none';
+      items.forEach((item) => {
+        if (tag === 'all') {
+          item.style.display = '';
+        } else {
+          const tags = [...item.querySelectorAll('[class*="rounded-md"]')].map((el) => el.textContent.trim().toLowerCase());
+          item.style.display = tags.includes(tag.toLowerCase()) ? '' : 'none';
+        }
+      });
+    });
+  });
+</script>
+
+<style>
+  .hero-aurora {
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(0,180,216,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 30% 20%, rgba(199,125,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 70% 10%, rgba(0,240,255,0.06) 0%, transparent 60%);
+    filter: blur(40px);
+    transform: translateZ(0);
+    transition: opacity 0.8s ease;
+    will-change: transform;
+  }
+
+  .hero-line {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+  .hero-line .char {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+  .hero-line .char.reveal {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .hero-line .char.exit {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+    filter: blur(2px);
+    transition: opacity 0.35s ease,
+                transform 0.4s cubic-bezier(0.5, 0, 0.5, 1),
+                filter 0.25s ease;
+  }
+  .hero-line .char.distort {
+    filter: blur(2px) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='3'/%3E%3C/filter%3E%3C/svg%3E#d");
+    transform: translateY(-4px) skewX(-2deg);
+    transition: filter 0.05s linear, transform 0.15s ease;
+  }
+
+  .hero-line-particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .hero-desc {
+    will-change: transform, opacity, filter;
+  }
+
+  .hero-scan-line {
+    background: linear-gradient(90deg, transparent 0%, rgba(0,180,216,0.5) 50%, transparent 100%);
+    opacity: 0;
+    left: 10%;
+    right: 10%;
+    will-change: transform, opacity;
+  }
+  .hero-scan-line.active {
+    animation: scanSweep 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes scanSweep {
+    0%   { opacity: 1; transform: translateY(0); }
+    15%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(var(--scan-height, 200px)); }
+  }
+
+  .hero-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    background: var(--color-border);
+    transition: background 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+    will-change: transform, background;
+  }
+  .hero-dot.active {
+    background: var(--color-primary);
+    transform: scale(1.35);
+    box-shadow: 0 0 10px var(--color-primary);
+  }
+  .hero-dot:hover {
+    transform: scale(1.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hero-quotes {
+      height: auto !important;
+    }
+    .hero-line .char,
+    .hero-desc,
+    .hero-scan-line,
+    .hero-line-particle,
+    .hero-aurora {
+      animation: none !important;
+      transition: none !important;
+    }
+    .hero-line .char {
+      opacity: 1 !important;
+      transform: none !important;
+      filter: none !important;
+    }
+    .hero-desc {
+      opacity: 1 !important;
+      transform: none !important;
+      filter: none !important;
+    }
+    .hero-scan-line {
+      display: none !important;
+    }
+  }
+
+  /* ===== Article Overlay ===== */
+  .article-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .article-overlay-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-bg);
+    opacity: 0;
+    will-change: opacity;
+  }
+  .article-grid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.06;
+    background-image:
+      linear-gradient(var(--color-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+  .article-scan-line-overlay {
+    position: fixed;
+    left: 5%;
+    right: 5%;
+    height: 1px;
+    z-index: 55;
+    background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+  }
+
+  .morph-el {
+    border-radius: 20px;
+    z-index: 110;
+  }
+  .morph-el img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .reading-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 200;
+    background: transparent;
+    transform-origin: left;
+    transform: scaleX(0);
+    will-change: transform;
+  }
+  .reading-progress::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  }
+
+  .article-view {
+    position: relative;
+    z-index: 50;
+    padding: 0;
+    padding-top: 0;
+  }
+  .article-view-inner {
+    position: relative;
+    padding-bottom: 80px;
+  }
+  .article-close-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 150;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    color: var(--color-text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+    font-family: inherit;
+  }
+  .article-close-btn:hover {
+    background: var(--glass-hover-bg);
+    transform: scale(1.05);
+  }
+
+  .article-view-image-wrapper {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 0;
+  }
+  .article-view-image {
+    width: 100%;
+    height: clamp(250px, 45vh, 500px);
+    object-fit: cover;
+    display: block;
+  }
+
+  .article-view-header {
+    margin-top: 32px;
+  }
+  .article-view-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+  .article-view-meta .tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--glass-border);
+    color: var(--color-text-secondary);
+  }
+  .article-view-meta span {
+    opacity: 0.4;
+  }
+  .article-view-title {
+    margin-top: 12px;
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    color: var(--color-text-primary);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+  .article-view-desc {
+    margin-top: 16px;
+    font-size: 1.125rem;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+  }
+
+  .article-view-body {
+    margin-top: 48px;
+  }
+  .article-view-body > * {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22,1,0.36,1);
+  }
+  .article-view-body > *.reveal {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 640px) {
+    .article-view-image {
+      height: clamp(200px, 35vh, 300px);
+    }
+    .article-view-header {
+      margin-top: 20px;
+    }
+    .article-view-body {
+      margin-top: 32px;
+    }
+    .article-close-btn {
+      top: 12px;
+      left: 12px;
+      padding: 6px 12px;
+      font-size: 0.75rem;
+    }
+    .article-view-inner {
+      padding: 0 16px 60px;
+    }
+  }
+
+  /* Reduced motion for overlay */
+  @media (prefers-reduced-motion: reduce) {
+    .article-view-body > * {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .morph-el {
+      display: none !important;
+    }
+    .article-scan-line-overlay {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  (function() {
+    var quotes = [
+      { line: "that build. Knowledge that protects.", desc: "Exploring cybersecurity, software, AI, and the systems shaping our connected future." },
+      { line: "Compiling knowledge for a safer digital world.", desc: "Thoughtful writing on cybersecurity, privacy, ethical hacking, and emerging technologies." },
+      { line: "compile into secure realities.", desc: "Exploring cybersecurity, ethical hacking, AI tools, and the future of technology. Thoughtful writing for curious minds who want to build and protect better." },
+      { line: "compile into reality.", desc: "Exploring web development, design, AI tools, and the future of technology. Thoughtful writing for developers who want to build better." }
+    ];
+
+    var container = document.getElementById('hero-quotes');
+    var lineEl = document.getElementById('hero-line-chars');
+    var particlesEl = document.getElementById('hero-line-particles');
+    var descEl = document.getElementById('hero-desc');
+    var dotsEl = document.getElementById('hero-dots');
+    var scanLine = document.getElementById('hero-scan-line');
+    var aurora = container.querySelector('.hero-aurora');
+
+    if (!lineEl || !descEl) return;
+
+    var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var current = 0;
+    var timer = null;
+    var isAnimating = false;
+    var T = prefersReduced ? function(_, fn) { fn(); } : function(d, fn) { return setTimeout(fn, d); };
+
+    function positionScanLine() {
+      var section = container.closest('section');
+      if (!section) return;
+      var sRect = section.getBoundingClientRect();
+      var cRect = container.getBoundingClientRect();
+      var offsetTop = cRect.top - sRect.top;
+      scanLine.style.position = 'absolute';
+      scanLine.style.top = offsetTop + 'px';
+      scanLine.style.left = '10%';
+      scanLine.style.right = '10%';
+      var scanDist = container.scrollHeight * 0.85;
+      scanLine.style.setProperty('--scan-height', scanDist + 'px');
+    }
+
+    function createDots() {
+      dotsEl.innerHTML = '';
+      quotes.forEach(function(_, i) {
+        var btn = document.createElement('button');
+        btn.className = 'hero-dot' + (i === 0 ? ' active' : '');
+        btn.setAttribute('aria-label', 'Go to quote ' + (i + 1));
+        btn.addEventListener('click', function() { goTo(i); });
+        dotsEl.appendChild(btn);
+      });
+    }
+    createDots();
+
+    function updateDot(n) {
+      var btns = dotsEl.querySelectorAll('.hero-dot');
+      btns.forEach(function(b, i) { b.classList.toggle('active', i === n); });
+    }
+
+    function setLineChars(text) {
+      lineEl.innerHTML = '';
+      if (prefersReduced) { lineEl.textContent = text; return; }
+      var chars = text.split('');
+      chars.forEach(function(ch) {
+        var s = document.createElement('span');
+        s.className = 'char';
+        if (ch === ' ') s.innerHTML = '&nbsp;'; else s.textContent = ch;
+        lineEl.appendChild(s);
+      });
+    }
+
+    function revealChars(delay) {
+      delay = delay || 0;
+      var chars = lineEl.querySelectorAll('.char');
+      chars.forEach(function(c, i) {
+        T(delay + i * 20, function() { c.classList.add('reveal'); });
+      });
+    }
+
+    function distortChars() {
+      if (prefersReduced) return;
+      var chars = lineEl.querySelectorAll('.char');
+      chars.forEach(function(c) { c.classList.add('distort'); });
+      setTimeout(function() { chars.forEach(function(c) { c.classList.remove('distort'); }); }, 250);
+    }
+
+    function spawnParticles() {
+      if (prefersReduced) return;
+      var rect = lineEl.getBoundingClientRect();
+      var pRect = particlesEl.getBoundingClientRect();
+      var ox = rect.left - pRect.left, oy = rect.top - pRect.top;
+      for (var i = 0; i < 8; i++) {
+        var p = document.createElement('span');
+        p.className = 'hero-line-particle';
+        var x = ox + Math.random() * rect.width, y = oy + Math.random() * rect.height;
+        var hue = Math.random() > 0.5 ? 190 : 260;
+        p.style.cssText = 'left:' + x + 'px;top:' + y + 'px;background:hsl(' + hue + ',80%,65%);box-shadow:0 0 4px hsla(' + hue + ',80%,65%,0.5);opacity:1;';
+        var dx = (Math.random() - 0.5) * 80, dy = -(Math.random() * 50 + 15);
+        particlesEl.appendChild(p);
+        requestAnimationFrame(function() {
+          p.style.transition = 'transform 0.6s cubic-bezier(0.22,1,0.36,1), opacity 0.6s ease';
+          p.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(0)';
+          p.style.opacity = '0';
+        });
+        setTimeout(function() { if (p.parentNode) p.parentNode.removeChild(p); }, 700);
+      }
+    }
+
+    function setDesc(text, animate) {
+      if (animate && !prefersReduced) {
+        descEl.style.transition = 'opacity 0.35s ease, transform 0.4s cubic-bezier(0.5,0,0.5,1), filter 0.3s ease';
+        descEl.style.opacity = '0';
+        descEl.style.transform = 'translateY(-12px)';
+        descEl.style.filter = 'blur(2px)';
+        setTimeout(function() {
+          descEl.textContent = text;
+          descEl.style.transition = 'none';
+          descEl.style.transform = 'translateY(16px)';
+          descEl.style.filter = 'blur(2px)';
+          descEl.style.opacity = '0';
+          requestAnimationFrame(function() {
+            descEl.style.transition = 'opacity 0.45s ease, transform 0.5s cubic-bezier(0.22,1,0.36,1), filter 0.35s ease';
+            descEl.style.opacity = '1';
+            descEl.style.transform = 'translateY(0)';
+            descEl.style.filter = 'blur(0)';
+          });
+        }, 400);
+      } else {
+        descEl.style.transition = 'none';
+        descEl.textContent = text;
+        descEl.style.opacity = '1';
+        descEl.style.transform = 'none';
+        descEl.style.filter = 'none';
+      }
+    }
+
+    function goTo(idx) {
+      if (isAnimating || idx === current) return;
+      isAnimating = true;
+
+      current = idx;
+      updateDot(current);
+
+      distortChars();
+      var prevChars = lineEl.querySelectorAll('.char');
+      prevChars.forEach(function(c) { c.classList.add('exit'); });
+      spawnParticles();
+
+      scanLine.classList.remove('active');
+      void scanLine.offsetWidth;
+      scanLine.classList.add('active');
+
+      setDesc(quotes[current].desc, true);
+
+      T(450, function() {
+        setLineChars(quotes[current].line);
+        T(50, function() {
+          revealChars(0);
+        });
+        T(1000, function() { isAnimating = false; });
+      });
+    }
+
+    function startTimer() {
+      stopTimer();
+      timer = setInterval(function() { goTo((current + 1) % quotes.length); }, 3000);
+    }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+    container.addEventListener('mouseenter', stopTimer);
+    container.addEventListener('mouseleave', startTimer);
+
+    setLineChars(quotes[0].line);
+    revealChars(300);
+    setDesc(quotes[0].desc, false);
+    positionScanLine();
+    startTimer();
+
+    var spotlightEl = container.closest('section');
+    if (spotlightEl) {
+      spotlightEl.addEventListener('mousemove', function(e) {
+        var r = spotlightEl.getBoundingClientRect();
+        var x = ((e.clientX - r.left) / r.width * 100).toFixed(1);
+        var y = ((e.clientY - r.top) / r.height * 100).toFixed(1);
+        aurora.style.background = 'radial-gradient(ellipse 50% 40% at ' + x + '% ' + y + '%, rgba(0,180,216,0.1) 0%, transparent 60%)';
+      });
+    }
+
+    window.addEventListener('resize', positionScanLine);
+
+    window.__resetHero = function() {
+      if (prefersReduced || !lineEl) return;
+      current = 0;
+      stopTimer();
+      var chars = lineEl.querySelectorAll('.char');
+      chars.forEach(function(c) {
+        c.classList.remove('reveal', 'exit', 'distort');
+        c.style.transition = 'none';
+        c.style.opacity = '0';
+        c.style.transform = 'translateY(12px)';
+      });
+      void lineEl.offsetWidth;
+      chars.forEach(function(c) {
+        c.style.transition = '';
+      });
+      setDesc(quotes[0].desc, false);
+      revealChars(300);
+      updateDot(0);
+      startTimer();
+    };
+
+    document.addEventListener('hackmate:site-ready', function() {
+      if (window.__resetHero) setTimeout(window.__resetHero, 600);
+    });
+  })();
+</script>
+
+<script is:inline>
+  (function() {
+    'use strict';
+
+    /* ===== Article Overlay System ===== */
+
+    var articles = [];
+    var currentSlug = null;
+    var isOpen = false;
+    var morphEls = {
+      image: document.getElementById('morph-image'),
+      title: document.getElementById('morph-title'),
+    };
+    var els = {
+      overlay: document.getElementById('article-overlay'),
+      bg: document.getElementById('article-overlay-bg'),
+      gridBg: document.getElementById('article-grid-bg'),
+      scanLine: document.getElementById('article-scan-line-overlay'),
+      view: document.getElementById('article-view'),
+      closeBtn: document.getElementById('article-close-btn'),
+      progress: document.getElementById('reading-progress'),
+      viewImage: document.getElementById('article-view-image'),
+      viewTitle: document.getElementById('article-view-title'),
+      viewDesc: document.getElementById('article-view-desc'),
+      viewMeta: document.getElementById('article-view-meta'),
+      viewBody: document.getElementById('article-view-body'),
+    };
+
+    function getCardData(card) {
+      var slug = card.getAttribute('data-slug');
+      if (!slug) return null;
+      return {
+        slug: slug,
+        title: card.getAttribute('data-title') || '',
+        description: card.getAttribute('data-description') || '',
+        date: card.getAttribute('data-date') || '',
+        category: card.getAttribute('data-category') || '',
+        readingTime: card.getAttribute('data-reading-time') || '1',
+        thumbnail: card.getAttribute('data-thumbnail') || '',
+      };
+    }
+
+    function getBodyEl(slug) {
+      return document.getElementById('article-body-' + slug);
+    }
+
+    function openArticle(slug, card) {
+      if (isOpen || !card) return;
+      isOpen = true;
+      currentSlug = slug;
+
+      var data = getCardData(card);
+      if (!data) return;
+
+      var bodyEl = getBodyEl(slug);
+      if (!bodyEl) return;
+
+      var img = card.querySelector('.card-image img');
+      var titleEl = card.querySelector('.card-title');
+      if (!img || !titleEl) return;
+      var titleText = titleEl.textContent || '';
+
+      var ir = img.getBoundingClientRect();
+      var tr = titleEl.getBoundingClientRect();
+      if (ir.width === 0) return;
+
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var heroH = Math.min(vh * 0.45, 500);
+      var contentW = Math.min(vw - 48, 768);
+      var contentL = Math.max(24, (vw - contentW) / 2);
+
+      // --- Morph: Image ---
+      var mi = morphEls.image;
+      var imgClone = img.cloneNode(true);
+      mi.textContent = '';
+      mi.appendChild(imgClone);
+      mi.style.display = 'block';
+      mi.style.position = 'fixed';
+      mi.style.borderRadius = '20px';
+      mi.style.overflow = 'hidden';
+      mi.style.pointerEvents = 'none';
+      mi.style.zIndex = '110';
+      mi.style.top = ir.top + 'px';
+      mi.style.left = ir.left + 'px';
+      mi.style.width = ir.width + 'px';
+      mi.style.height = ir.height + 'px';
+      mi.style.transform = 'none';
+      mi.style.transition = 'none';
+      mi.style.opacity = '1';
+
+      // --- Morph: Title ---
+      var mt = morphEls.title;
+      mt.textContent = titleText;
+      mt.style.display = 'block';
+      mt.style.position = 'fixed';
+      mt.style.pointerEvents = 'none';
+      mt.style.zIndex = '110';
+      mt.style.top = tr.top + 'px';
+      mt.style.left = tr.left + 'px';
+      mt.style.fontSize = '20px';
+      mt.style.fontWeight = '700';
+      mt.style.fontFamily = "'Plus Jakarta Sans',sans-serif";
+      mt.style.letterSpacing = '-0.02em';
+      mt.style.color = 'var(--color-text-primary)';
+      mt.style.transform = 'none';
+      mt.style.transition = 'none';
+      mt.style.opacity = '1';
+      mt.style.maxWidth = tr.width + 'px';
+      mt.style.whiteSpace = 'nowrap';
+      mt.style.overflow = 'hidden';
+      mt.style.textOverflow = 'ellipsis';
+
+      // --- Step 1: Fade other cards & elevate active ---
+      var allCards = document.querySelectorAll('.premium-card');
+      allCards.forEach(function(c) {
+        if (c !== card) {
+          c.style.transition = 'opacity 0.35s ease, filter 0.35s ease';
+          c.style.opacity = '0.2';
+          c.style.filter = 'blur(3px)';
+        }
+      });
+      card.style.transition = 'transform 0.35s ease';
+      card.style.transform = 'scale(1.03)';
+
+      // --- Step 2: Show overlay, fade bg in ---
+      els.overlay.style.display = 'block';
+      els.overlay.style.opacity = '1';
+      els.bg.style.transition = 'none';
+      els.bg.style.opacity = '0';
+      els.gridBg.style.display = 'block';
+      void els.bg.offsetWidth;
+
+      // --- Step 3: Animate morphs ---
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          mi.style.transition = 'top 0.55s cubic-bezier(0.22,1,0.36,1), left 0.55s cubic-bezier(0.22,1,0.36,1), width 0.55s cubic-bezier(0.22,1,0.36,1), height 0.55s cubic-bezier(0.22,1,0.36,1), border-radius 0.55s cubic-bezier(0.22,1,0.36,1)';
+          mi.style.top = '0';
+          mi.style.left = '0';
+          mi.style.width = vw + 'px';
+          mi.style.height = heroH + 'px';
+          mi.style.borderRadius = '0';
+
+          mt.style.transition = 'top 0.55s cubic-bezier(0.22,1,0.36,1), left 0.55s cubic-bezier(0.22,1,0.36,1), font-size 0.55s cubic-bezier(0.22,1,0.36,1), max-width 0.55s cubic-bezier(0.22,1,0.36,1)';
+          mt.style.top = (heroH + 60) + 'px';
+          mt.style.left = contentL + 'px';
+          mt.style.fontSize = 'clamp(1.5rem, 4vw, 2.5rem)';
+          mt.style.maxWidth = contentW + 'px';
+
+          els.bg.style.transition = 'opacity 0.4s ease';
+          els.bg.style.opacity = '1';
+        });
+      });
+
+      // --- Step 4: Scan line sweep ---
+      setTimeout(function() {
+        var sl = els.scanLine;
+        sl.style.display = 'block';
+        sl.style.transition = 'none';
+        sl.style.top = '0';
+        sl.style.opacity = '1';
+        void sl.offsetWidth;
+        sl.style.transition = 'top 0.5s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease 0.1s';
+        sl.style.top = heroH + 'px';
+        sl.style.opacity = '0';
+      }, 180);
+
+      // --- Step 5: After morph, reveal article ---
+      setTimeout(function() {
+        revealArticle(data, bodyEl, heroH, contentL, contentW);
+        mi.style.display = 'none';
+        mt.style.display = 'none';
+        history.pushState({ article: slug }, '', '/blog/' + slug + '/');
+      }, 600);
+    }
+
+    function revealArticle(data, bodyEl, heroH, contentL, contentW) {
+      // Set image
+      if (data.thumbnail) {
+        els.viewImage.src = data.thumbnail;
+        els.viewImage.style.display = 'block';
+      } else {
+        els.viewImage.style.display = 'none';
+      }
+
+      // Set meta
+      els.viewMeta.textContent = '';
+      if (data.category) {
+        var catSpan = document.createElement('span');
+        catSpan.className = 'tag';
+        catSpan.textContent = data.category;
+        els.viewMeta.appendChild(catSpan);
+      }
+      var sep = document.createElement('span');
+      sep.textContent = '·';
+      sep.style.opacity = '0.4';
+      els.viewMeta.appendChild(sep);
+      var dateSpan = document.createElement('span');
+      dateSpan.textContent = data.date;
+      els.viewMeta.appendChild(dateSpan);
+      if (data.readingTime) {
+        var sep2 = document.createElement('span');
+        sep2.textContent = '·';
+        sep2.style.opacity = '0.4';
+        els.viewMeta.appendChild(sep2);
+        var rtSpan = document.createElement('span');
+        rtSpan.textContent = data.readingTime + ' min read';
+        els.viewMeta.appendChild(rtSpan);
+      }
+
+      // Set title & desc
+      els.viewTitle.textContent = data.title;
+      els.viewDesc.textContent = data.description;
+
+      // Insert body
+      els.viewBody.innerHTML = '';
+      var bodyContent = bodyEl.cloneNode(true);
+      bodyContent.style.display = 'block';
+      bodyContent.removeAttribute('style');
+      els.viewBody.appendChild(bodyContent);
+
+      // Show article view
+      els.view.style.display = 'block';
+
+      // Progressively reveal body children
+      var children = els.viewBody.querySelectorAll(':scope > *');
+      var revealed = 0;
+      function revealNext() {
+        if (revealed < children.length) {
+          children[revealed].classList.add('reveal');
+          revealed++;
+          var delay = children[revealed - 1].tagName === 'H2' || children[revealed - 1].tagName === 'H3' ? 120 : 60;
+          setTimeout(revealNext, delay);
+        }
+      }
+      setTimeout(revealNext, 80);
+
+      // Init reading progress
+      initReadingProgress();
+
+      // Disable body scroll
+      document.body.style.overflow = 'hidden';
+      els.overlay.style.overflowY = 'auto';
+    }
+
+    function initReadingProgress() {
+      var progress = els.progress;
+      progress.style.transform = 'scaleX(0)';
+      progress.style.display = 'block';
+
+      function onScroll() {
+        var overlay = els.overlay;
+        var scrollTop = overlay.scrollTop;
+        var scrollH = overlay.scrollHeight - overlay.clientHeight;
+        if (scrollH <= 0) {
+          progress.style.transform = 'scaleX(1)';
+          return;
+        }
+        var pct = scrollTop / scrollH;
+        progress.style.transform = 'scaleX(' + pct + ')';
+      }
+
+      els.overlay.addEventListener('scroll', onScroll);
+      els.overlay._progressCleanup = function() {
+        els.overlay.removeEventListener('scroll', onScroll);
+      };
+    }
+
+    function closeArticle(restoreScroll) {
+      if (!isOpen) return;
+      isOpen = false;
+
+      var slug = currentSlug;
+      currentSlug = null;
+
+      // Hide overlay
+      els.overlay.addEventListener('transitionend', function onEnd() {
+        els.overlay.removeEventListener('transitionend', onEnd);
+        els.overlay.style.display = 'none';
+      });
+
+      els.bg.style.opacity = '0';
+      els.view.style.display = 'none';
+      els.progress.style.display = 'none';
+      els.gridBg.style.display = 'none';
+      els.scanLine.style.display = 'none';
+
+      // Restore cards
+      document.querySelectorAll('.premium-card').forEach(function(c) {
+        c.style.opacity = '1';
+        c.style.filter = 'none';
+        c.style.transform = 'none';
+        c.style.transition = 'opacity 0.4s ease, filter 0.4s ease, transform 0.4s ease';
+      });
+
+      // Cleanup scroll listener
+      if (els.overlay._progressCleanup) {
+        els.overlay._progressCleanup();
+        els.overlay._progressCleanup = null;
+      }
+
+      document.body.style.overflow = '';
+      els.overlay.style.overflowY = '';
+
+      // If this was triggered by popstate, don't change URL
+      if (restoreScroll) {
+        // Scroll to the card position
+        var card = document.querySelector('.premium-card[data-slug="' + slug + '"]');
+        if (card) {
+          setTimeout(function() {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        }
+      }
+    }
+
+    // ===== Event Binding =====
+    document.addEventListener('click', function(e) {
+      // Card link clicks
+      var link = e.target.closest('.card-link');
+      if (link) {
+        var card = link.closest('.premium-card');
+        var slug = card ? card.getAttribute('data-slug') : null;
+        if (slug && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          openArticle(slug, card);
+        }
+        return;
+      }
+
+      // Close button
+      if (e.target.closest('#article-close-btn')) {
+        e.preventDefault();
+        if (window.history.state && window.history.state.article) {
+          history.back();
+        } else {
+          closeArticle(true);
+        }
+        return;
+      }
+
+      // Click outside article content (on overlay bg) to close
+      if (isOpen && e.target === els.overlay) {
+        if (window.history.state && window.history.state.article) {
+          history.back();
+        } else {
+          closeArticle(true);
+        }
+      }
+    });
+
+    // Keyboard: Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && isOpen) {
+        if (window.history.state && window.history.state.article) {
+          history.back();
+        } else {
+          closeArticle(true);
+        }
+      }
+    });
+
+    // Back/forward navigation
+    window.addEventListener('popstate', function(e) {
+      if (e.state && e.state.article) {
+        // If we have a state, we're going forward or back to an article state
+        // But we need to handle: if there's a state.article and we're not currently open,
+        // it might be from browser back reopening. For simplicity, just close.
+      }
+      if (isOpen) {
+        closeArticle(false);
+      }
+    });
+
+    // If loaded with an article slug in URL (e.g., from direct navigation), show it
+    // (handled by the initial page load which renders the full page normally)
+  })();
+</script>

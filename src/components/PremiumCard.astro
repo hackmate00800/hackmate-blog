@@ -1,0 +1,156 @@
+---
+export interface Props {
+  title: string;
+  description: string;
+  pubDate: Date;
+  category?: string;
+  tags?: string[];
+  slug: string;
+  body?: string;
+  featured?: boolean;
+}
+
+const {
+  title,
+  description,
+  pubDate,
+  category,
+  tags,
+  slug,
+  body,
+  featured,
+} = Astro.props;
+
+const words = body ? body.split(/\s+/).length : 0;
+const readingTime = Math.max(1, Math.ceil(words / 200));
+const thumbnail = `https://picsum.photos/seed/${slug}/800/450`;
+const categoryLabel = category || (tags && tags[0]) || "Article";
+const dateStr = pubDate.toLocaleDateString("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+---
+
+<article
+  class="premium-card group relative w-full select-none"
+  style="max-width: 520px;"
+  data-slug={slug}
+  data-thumbnail={thumbnail}
+  data-title={title}
+  data-description={description}
+  data-date={dateStr}
+  data-category={categoryLabel}
+  data-reading-time={readingTime}
+>
+  <a href={`/blog/${slug}`} class="card-link block no-underline">
+    <div class="card-inner relative overflow-hidden" style="border-radius: 24px; background: var(--color-surface-elevated); border: 1px solid var(--glass-border); box-shadow: 0 20px 60px rgba(0,0,0,0.35);">
+
+      <div class="image-wrapper relative overflow-hidden" style="border-radius: 20px; margin: 10px; aspect-ratio: 16/10; background: var(--color-surface);">
+        <img
+          src={thumbnail}
+          alt=""
+          class="card-image h-full w-full object-cover transition-transform duration-700 ease-out"
+          style="will-change: transform;"
+          loading={featured ? "eager" : "lazy"}
+        />
+
+        <div class="absolute inset-0" style="background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.4) 100%);"></div>
+
+        <div class="absolute left-3 top-3" style="z-index: 2;">
+          <span
+            class="category-badge inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em]"
+            style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--color-text-primary); font-family: 'JetBrains Mono', monospace;"
+          >
+            {categoryLabel}
+          </span>
+        </div>
+
+        <div class="glow-pointer pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"></div>
+      </div>
+
+      <div class="content-wrapper" style="padding: 8px 20px 24px;">
+        <div class="flex items-center gap-2.5 text-xs" style="color: var(--color-text-secondary);">
+          <span class="font-medium" style="color: var(--color-text-primary);">Hackmate</span>
+          <span style="color: var(--color-border);">&#183;</span>
+          <time datetime={pubDate.toISOString()}>{dateStr}</time>
+          <span style="color: var(--color-border);">&#183;</span>
+          <span>{readingTime} min read</span>
+        </div>
+
+        <h2
+          class="card-title mt-3 font-bold leading-tight"
+          style="font-size: 20px; color: var(--color-text-primary); font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;"
+        >
+          {title}
+        </h2>
+
+        <p
+          class="mt-2 text-sm leading-relaxed"
+          style="color: var(--color-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;"
+        >
+          {description}
+        </p>
+      </div>
+
+      <div class="pointer-events-none absolute inset-0 rounded-[24px] opacity-0 transition-opacity duration-500" style="box-shadow: inset 0 0 0 1px rgba(0,180,216,0.3);"></div>
+    </div>
+  </a>
+</article>
+
+<style>
+  .premium-card {
+    perspective: 1000px;
+  }
+
+  .card-inner {
+    transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, box-shadow;
+  }
+
+  .premium-card:hover .card-inner {
+    transform: translateY(-8px);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(0, 180, 216, 0.15);
+  }
+
+  .premium-card:hover .card-image {
+    transform: scale(1.05);
+  }
+
+  .premium-card:hover .border-glow {
+    opacity: 1;
+  }
+
+  .category-badge {
+    animation: floatBadge 4s ease-in-out infinite;
+  }
+
+  @keyframes floatBadge {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+</style>
+
+<script>
+  const cards = document.querySelectorAll('.premium-card');
+  cards.forEach((card) => {
+    const glow = card.querySelector('.glow-pointer');
+    if (!glow) return;
+
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      glow.style.background = `radial-gradient(600px circle at ${x}% ${y}%, rgba(0,180,216,0.06), transparent 60%)`;
+      glow.style.opacity = '1';
+    });
+
+    card.addEventListener('mouseleave', () => {
+      glow.style.opacity = '0';
+    });
+  });
+</script>

@@ -1,0 +1,233 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import PremiumCard from '../../components/PremiumCard.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.id.replace(/\.md$/, "") },
+    props: { post, allPosts: posts },
+  }));
+}
+
+const { post, allPosts } = Astro.props;
+const { Content, headings } = await render(post);
+const words = post.body ? post.body.split(/\s+/).length : 0;
+const readingTime = Math.max(1, Math.ceil(words / 200));
+
+const related = allPosts
+  .filter((p) => p.id !== post.id && p.data.tags.some((t) => post.data.tags.includes(t)))
+  .slice(0, 2);
+---
+
+<Layout title={`${post.data.title} — Hackmate`} description={post.data.description}>
+  <Header />
+  <main class="mx-auto px-6 py-12 sm:py-20" style="max-width: 48rem;">
+    <article>
+      <header class="mb-12">
+        <a
+          href="/"
+          class="inline-flex items-center gap-1.5 text-sm no-underline transition-colors hover:text-white"
+          style="color: var(--color-text-secondary);"
+        >
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+          </svg>
+          Back to all posts
+        </a>
+
+        <div class="mt-6 flex flex-wrap items-center gap-2 text-sm" style="color: var(--color-text-secondary);">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {post.data.pubDate.toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </time>
+          <span>&middot;</span>
+          <span>{readingTime} min read</span>
+          {post.data.tags.length > 0 && (
+            <>
+              <span>&middot;</span>
+              {post.data.tags.map((tag) => (
+                <span
+                  class="rounded-md px-2 py-0.5 text-[10px] uppercase tracking-wider"
+                  style="border: 1px solid rgba(255,255,255,0.06); color: var(--color-text-secondary);"
+                >
+                  {tag}
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+
+        <h1
+          class="mt-5 text-3xl font-bold tracking-tight sm:text-4xl"
+          style="color: var(--color-text-primary); font-family: var(--font-display); letter-spacing: -0.03em; line-height: 1.15;"
+        >
+          {post.data.title}
+        </h1>
+        <p class="mt-4 text-lg leading-relaxed" style="color: var(--color-text-secondary);">
+          {post.data.description}
+        </p>
+      </header>
+
+      <div class="prose-custom">
+        <Content />
+      </div>
+    </article>
+
+    {related.length > 0 && (
+      <section class="mt-20 pt-10" style="border-top: 1px solid rgba(255,255,255,0.06);">
+        <h2
+          class="mb-6 text-lg font-semibold"
+          style="color: var(--color-text-primary); font-family: var(--font-display);"
+        >
+          Related Posts
+        </h2>
+        <div class="grid gap-6 sm:grid-cols-2">
+          {related.map((p) => (
+            <PremiumCard
+              title={p.data.title}
+              description={p.data.description}
+              pubDate={p.data.pubDate}
+              category={p.data.tags[0]}
+              tags={p.data.tags}
+              slug={p.id.replace(/\.md$/, "")}
+              body={p.body}
+            />
+          ))}
+        </div>
+      </section>
+    )}
+  </main>
+  <Footer />
+</Layout>
+
+<style is:global>
+  .prose-custom {
+    font-size: 1rem;
+    line-height: 1.85;
+    color: var(--color-text-secondary);
+  }
+  .prose-custom h2 {
+    margin-top: 2.5em;
+    margin-bottom: 0.6em;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    letter-spacing: -0.02em;
+  }
+  .prose-custom h3 {
+    margin-top: 2em;
+    margin-bottom: 0.5em;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .prose-custom p {
+    margin-bottom: 1.25em;
+  }
+  .prose-custom ul,
+  .prose-custom ol {
+    margin-bottom: 1.25em;
+    padding-left: 1.5em;
+  }
+  .prose-custom li {
+    margin-bottom: 0.375em;
+  }
+  .prose-custom strong {
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .prose-custom code {
+    font-size: 0.875em;
+    padding: 0.2em 0.4em;
+    border-radius: 4px;
+    background: var(--code-bg);
+    color: var(--color-primary);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .prose-custom pre {
+    margin-bottom: 1.5em;
+    padding: 1em 1.25em;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--code-bg);
+    overflow-x: auto;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .prose-custom pre code {
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+  .prose-custom blockquote {
+    margin: 1.5em 0;
+    padding: 0.75em 1em;
+    border-left: 3px solid var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border-radius: 0 8px 8px 0;
+    color: var(--color-text-secondary);
+  }
+  .prose-custom a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+    transition: color 0.2s;
+  }
+  .prose-custom a:hover {
+    color: var(--color-accent-cyan);
+    text-decoration-color: currentColor;
+  }
+  .prose-custom img {
+    max-width: 100%;
+    border-radius: 10px;
+    margin: 1.5em 0;
+    border: 1px solid var(--glass-border);
+  }
+  .prose-custom hr {
+    margin: 2em 0;
+    border: 0;
+    border-top: 1px solid var(--glass-border);
+  }
+  .prose-custom table {
+    width: 100%;
+    margin-bottom: 1.5em;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .prose-custom th,
+  .prose-custom td {
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--glass-border);
+    text-align: left;
+  }
+  .prose-custom th {
+    background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .prose-custom :not(pre) > code {
+    white-space: nowrap;
+  }
+  .prose-custom .astro-code,
+  .prose-custom .shiki {
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 1em 1.25em;
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .prose-custom ::selection {
+    background: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  }
+</style>

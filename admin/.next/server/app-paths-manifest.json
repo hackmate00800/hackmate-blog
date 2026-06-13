@@ -1,0 +1,21 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/page": "app/page.js",
+  "/(admin)/articles/[id]/page": "app/(admin)/articles/[id]/page.js",
+  "/(admin)/analytics/page": "app/(admin)/analytics/page.js",
+  "/(admin)/articles/page": "app/(admin)/articles/page.js",
+  "/(admin)/articles/new/page": "app/(admin)/articles/new/page.js",
+  "/(admin)/comments/page": "app/(admin)/comments/page.js",
+  "/(admin)/dashboard/page": "app/(admin)/dashboard/page.js",
+  "/(admin)/categories/page": "app/(admin)/categories/page.js",
+  "/(admin)/newsletter/page": "app/(admin)/newsletter/page.js",
+  "/(admin)/media/page": "app/(admin)/media/page.js",
+  "/(admin)/notifications/page": "app/(admin)/notifications/page.js",
+  "/(admin)/settings/page": "app/(admin)/settings/page.js",
+  "/(admin)/tags/page": "app/(admin)/tags/page.js",
+  "/(admin)/users/page": "app/(admin)/users/page.js",
+  "/(admin)/videos/page": "app/(admin)/videos/page.js",
+  "/(auth)/forgot-password/page": "app/(auth)/forgot-password/page.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(auth)/reset-password/page": "app/(auth)/reset-password/page.js"
+}

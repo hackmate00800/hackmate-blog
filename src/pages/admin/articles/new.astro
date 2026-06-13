@@ -1,0 +1,169 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="New Article" page="articles">
+  <form id="article-form" class="space-y-6 max-w-4xl">
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="admin-card p-5 space-y-4">
+          <div>
+            <label class="admin-label" for="title">Title</label>
+            <input id="title" class="admin-input text-lg font-medium" placeholder="Article title" required />
+          </div>
+          <div>
+            <label class="admin-label" for="slug">Slug</label>
+            <input id="slug" class="admin-input font-mono text-sm" placeholder="auto-generated" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="admin-label" for="content" style="margin-bottom:0">Content</label>
+              <button type="button" id="preview-toggle" class="admin-btn admin-btn-secondary admin-btn-xs">Preview</button>
+            </div>
+            <textarea id="content" class="admin-input" rows="16" placeholder="Write your article content here... Markdown supported." style="font-family:'JetBrains Mono',monospace;font-size:0.875rem;line-height:1.7;resize:vertical;"></textarea>
+            <div id="preview-pane" class="hidden admin-card p-4" style="font-size:0.875rem;line-height:1.7;min-height:16rem;white-space:pre-wrap;word-wrap:break-word;font-family:'Inter',sans-serif"></div>
+          </div>
+          <div>
+            <label class="admin-label" for="excerpt">Excerpt</label>
+            <textarea id="excerpt" class="admin-input" rows="3" placeholder="Brief description for previews"></textarea>
+          </div>
+        </div>
+        <div class="admin-card p-5">
+          <h3 class="text-sm font-semibold text-white mb-3" style="font-family:'Plus Jakarta Sans',sans-serif;">SEO Settings</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="admin-label" for="metaTitle">Meta Title</label>
+              <input id="metaTitle" class="admin-input" placeholder="SEO title" />
+            </div>
+            <div>
+              <label class="admin-label" for="metaDesc">Meta Description</label>
+              <textarea id="metaDesc" class="admin-input" rows="2" placeholder="SEO description"></textarea>
+            </div>
+            <div>
+              <label class="admin-label" for="focusKeyword">Focus Keyword</label>
+              <input id="focusKeyword" class="admin-input" placeholder="Primary keyword" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="admin-card p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white" style="font-family:'Plus Jakarta Sans',sans-serif;">Publish</h3>
+          <div>
+            <label class="admin-label" for="status">Status</label>
+            <select id="status" class="admin-input">
+              <option value="DRAFT">Draft</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="SCHEDULED">Scheduled</option>
+            </select>
+          </div>
+          <div id="schedule-field" class="hidden">
+            <label class="admin-label" for="scheduledAt">Schedule Date</label>
+            <input id="scheduledAt" class="admin-input" type="datetime-local" />
+          </div>
+          <div>
+            <label class="admin-label" for="categoryId">Category</label>
+            <select id="categoryId" class="admin-input"><option value="">None</option></select>
+          </div>
+          <div>
+            <label class="admin-label" for="tags">Tags (comma separated)</label>
+            <input id="tags" class="admin-input" placeholder="coding, security, AI" />
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="submit" class="admin-btn admin-btn-primary flex-1">Save</button>
+          <a href="/admin/articles" class="admin-btn admin-btn-secondary">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <script>
+    (function() {
+      var title = document.getElementById('title');
+      var slug = document.getElementById('slug');
+      var status = document.getElementById('status');
+      var scheduleField = document.getElementById('schedule-field');
+      var contentEl = document.getElementById('content');
+      var previewEl = document.getElementById('preview-pane');
+      var previewToggle = document.getElementById('preview-toggle');
+      var showingPreview = false;
+
+      title.addEventListener('input', function() {
+        if (!slug.dataset.edited) {
+          slug.value = title.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        }
+      });
+      slug.addEventListener('input', function() { slug.dataset.edited = 'true'; });
+      status.addEventListener('change', function() {
+        scheduleField.classList.toggle('hidden', status.value !== 'SCHEDULED');
+      });
+
+      previewToggle.addEventListener('click', function() {
+        showingPreview = !showingPreview;
+        contentEl.classList.toggle('hidden', showingPreview);
+        previewEl.classList.toggle('hidden', !showingPreview);
+        previewToggle.textContent = showingPreview ? 'Edit' : 'Preview';
+        if (showingPreview) {
+          previewEl.textContent = contentEl.value || '(empty)';
+        }
+      });
+
+      // Load categories
+      (async function() {
+        try {
+          var catsData = await window.adminFetch('/categories');
+          var cats = catsData && catsData.categories ? catsData.categories : [];
+          var sel = document.getElementById('categoryId');
+          if (cats && cats.length) {
+            cats.forEach(function(c) {
+              var opt = document.createElement('option');
+              opt.value = c.id;
+              opt.textContent = c.name;
+              sel.appendChild(opt);
+            });
+          }
+        } catch(e) {}
+      })();
+
+      document.getElementById('article-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        var tagStr = document.getElementById('tags').value.trim();
+        var tagNames = tagStr ? tagStr.split(',').map(function(t) { return t.trim(); }).filter(Boolean) : [];
+
+        try {
+          var data = await window.adminFetch('/articles', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: title.value,
+              slug: slug.value || undefined,
+              content: contentEl.value,
+              excerpt: document.getElementById('excerpt').value,
+              status: status.value,
+              categoryId: document.getElementById('categoryId').value || null,
+              metaTitle: document.getElementById('metaTitle').value,
+              metaDesc: document.getElementById('metaDesc').value,
+              focusKeyword: document.getElementById('focusKeyword').value,
+              scheduledAt: status.value === 'SCHEDULED' ? document.getElementById('scheduledAt').value : null,
+              tags: tagNames,
+            }),
+          });
+          if (data && data.article && data.article.id) {
+            window.showToast('Article created successfully!', 'success');
+            setTimeout(function() { window.location.href = '/admin/articles/edit?id=' + data.article.id; }, 500);
+          }
+        } catch(e) {
+          window.showToast(e.message || 'Failed to save article', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Save';
+        }
+      });
+    })();
+  </script>
+</AdminLayout>

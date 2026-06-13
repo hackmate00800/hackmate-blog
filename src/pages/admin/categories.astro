@@ -1,0 +1,120 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Categories" page="categories">
+  <div class="mb-6 flex items-center justify-between">
+    <p class="text-sm text-gray-500">Manage content categories</p>
+    <button class="admin-btn admin-btn-primary admin-btn-sm" id="add-cat-btn">+ Add Category</button>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-body p-0">
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Slug</th><th class="hidden sm:table-cell">Articles</th><th class="text-right">Actions</th></tr></thead>
+        <tbody id="categories-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="cat-modal" class="modal-overlay">
+    <div class="modal-content">
+      <h3 class="modal-title" id="cat-modal-title">Add Category</h3>
+      <div class="space-y-3 mt-4">
+        <div><label class="admin-label">Name</label><input id="cat-name" class="admin-input" /></div>
+        <div><label class="admin-label">Slug</label><input id="cat-slug" class="admin-input font-mono" /></div>
+        <div><label class="admin-label">Description</label><textarea id="cat-desc" class="admin-input" rows="2"></textarea></div>
+      </div>
+      <div class="modal-actions mt-6">
+        <button class="admin-btn admin-btn-secondary" onclick="document.getElementById('cat-modal').classList.remove('open')">Cancel</button>
+        <button class="admin-btn admin-btn-primary" id="cat-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      var editingId = null;
+      var body = document.getElementById('categories-body');
+      var nameInput = document.getElementById('cat-name');
+      var slugInput = document.getElementById('cat-slug');
+      var modal = document.getElementById('cat-modal');
+
+      function slugify(v) { return v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+      async function load() {
+        body.innerHTML = '<tr><td colspan="4" class="text-center py-8"><div style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:2rem"><div class="h-4 w-48 admin-skeleton"><div class="admin-skeleton-inner"></div></div><div class="h-4 w-32 admin-skeleton"><div class="admin-skeleton-inner"></div></div></div></td></tr>';
+        try {
+          var data = await window.adminFetch('/categories');
+          var cats = data && data.categories ? data.categories : [];
+          if (!cats || !cats.length) {
+            body.innerHTML = '<tr><td colspan="4"><div class="admin-empty"><h3>No categories</h3><p>Create your first category.</p></div></td></tr>';
+            return;
+          }
+          body.innerHTML = cats.map(function(c) {
+            return '<tr><td class="font-medium text-white">' + window.escapeHtml(c.name || '') + '</td><td class="font-mono text-xs text-gray-500">' + window.escapeHtml(c.slug || '') + '</td><td class="hidden sm:table-cell">' + (c._count?.articles || c.articleCount || 0) + '</td>' +
+              '<td class="text-right"><div class="flex gap-1 justify-end">' +
+              '<button class="admin-btn admin-btn-secondary admin-btn-sm edit-cat" data-id="' + window.escapeAttr(c.id) + '" data-name="' + window.escapeAttr(c.name) + '" data-slug="' + window.escapeAttr(c.slug) + '" data-desc="' + window.escapeAttr(c.description || '') + '">Edit</button>' +
+              '<button class="admin-btn admin-btn-danger admin-btn-sm delete-cat" data-id="' + window.escapeAttr(c.id) + '" data-name="' + window.escapeAttr(c.name) + '">Delete</button></div></td></tr>';
+          }).join('');
+          document.querySelectorAll('.edit-cat').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              editingId = this.dataset.id;
+              nameInput.value = this.dataset.name;
+              slugInput.value = this.dataset.slug;
+              document.getElementById('cat-desc').value = this.dataset.desc;
+              document.getElementById('cat-modal-title').textContent = 'Edit Category';
+              modal.classList.add('open');
+            });
+          });
+          document.querySelectorAll('.delete-cat').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              window.showConfirm('Delete "' + this.dataset.name + '"?', 'This will permanently remove this category.', async function() {
+                try { await window.adminFetch('/categories/' + btn.dataset.id, { method: 'DELETE' }); window.showToast('Deleted', 'success'); load(); }
+                catch(e) { window.showToast(e.message, 'error'); }
+              });
+            });
+          });
+        } catch(e) {
+          body.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-red-400">Failed to load.</td></tr>';
+        }
+      }
+
+      document.getElementById('add-cat-btn').addEventListener('click', function() {
+        editingId = null;
+        nameInput.value = '';
+        slugInput.value = '';
+        document.getElementById('cat-desc').value = '';
+        document.getElementById('cat-modal-title').textContent = 'Add Category';
+        modal.classList.add('open');
+      });
+
+      nameInput.addEventListener('input', function() {
+        if (!editingId && !slugInput.dataset.edited) {
+          slugInput.value = slugify(nameInput.value);
+        }
+      });
+      slugInput.addEventListener('input', function() { slugInput.dataset.edited = 'true'; });
+
+      document.getElementById('cat-save-btn').addEventListener('click', async function() {
+        var name = nameInput.value.trim();
+        var slug = slugInput.value.trim();
+        var desc = document.getElementById('cat-desc').value.trim();
+        if (!name) { window.showToast('Name is required', 'error'); return; }
+        try {
+          if (editingId) {
+            await window.adminFetch('/categories/' + editingId, { method: 'PUT', body: JSON.stringify({ name, slug, description: desc }) });
+            window.showToast('Updated!', 'success');
+          } else {
+            await window.adminFetch('/categories', { method: 'POST', body: JSON.stringify({ name, slug, description: desc }) });
+            window.showToast('Created!', 'success');
+          }
+          modal.classList.remove('open');
+          load();
+        } catch(e) { window.showToast(e.message, 'error'); }
+      });
+
+      load();
+    })();
+  </script>
+</AdminLayout>

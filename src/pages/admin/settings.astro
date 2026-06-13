@@ -1,0 +1,102 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Settings" page="settings">
+  <div class="grid gap-6 max-w-3xl">
+    <div class="admin-card">
+      <div class="admin-card-header"><h2>General Settings</h2></div>
+      <div class="admin-card-body space-y-4">
+        <div><label class="admin-label">Site Name</label><input id="site-name" class="admin-input" placeholder="HackMate" /></div>
+        <div><label class="admin-label">Site Description</label><textarea id="site-desc" class="admin-input" rows="2" placeholder="A blog about tech"></textarea></div>
+        <div><label class="admin-label">Contact Email</label><input id="contact-email" class="admin-input" type="email" placeholder="admin@hackmate.com" /></div>
+        <div><label class="admin-label">Footer Text</label><input id="footer-text" class="admin-input" placeholder="&copy; 2024 HackMate" /></div>
+        <button class="admin-btn admin-btn-primary" id="save-general">Save Settings</button>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div class="admin-card-header"><h2>Social Media</h2></div>
+      <div class="admin-card-body space-y-4">
+        <div><label class="admin-label">Twitter / X</label><input id="social-twitter" class="admin-input" placeholder="https://x.com/..." /></div>
+        <div><label class="admin-label">GitHub</label><input id="social-github" class="admin-input" placeholder="https://github.com/..." /></div>
+        <div><label class="admin-label">YouTube</label><input id="social-youtube" class="admin-input" placeholder="https://youtube.com/..." /></div>
+        <div><label class="admin-label">LinkedIn</label><input id="social-linkedin" class="admin-input" placeholder="https://linkedin.com/..." /></div>
+        <button class="admin-btn admin-btn-primary" id="save-social">Save Social Links</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function() {
+      function getEl(id) { return document.getElementById(id); }
+
+      function setLoading(btnId, loading) {
+        var btn = getEl(btnId);
+        if (!btn) return;
+        btn.disabled = loading;
+        btn.textContent = loading ? 'Saving...' : btn.dataset.originalText || 'Save';
+      }
+
+      async function loadSettings() {
+        try {
+          var data = await window.adminFetch('/settings');
+          if (data && data.settings) {
+            Object.keys(data.settings).forEach(function(group) {
+              var settings = data.settings[group];
+              Object.keys(settings).forEach(function(key) {
+                var el = getEl(key);
+                if (el) el.value = settings[key] || '';
+              });
+            });
+          }
+        } catch(e) {}
+      }
+
+      function collectSettings(keys) {
+        var updates = {};
+        keys.forEach(function(k) {
+          var el = getEl(k);
+          if (el && el.value !== undefined) updates[k] = el.value;
+        });
+        return updates;
+      }
+
+      async function saveSettings(group) {
+        var keys, btnId;
+        if (group === 'general') {
+          keys = ['site-name', 'site-desc', 'contact-email', 'footer-text'];
+          btnId = 'save-general';
+        } else {
+          keys = ['social-twitter', 'social-github', 'social-youtube', 'social-linkedin'];
+          btnId = 'save-social';
+        }
+
+        var updates = collectSettings(keys);
+        if (!Object.keys(updates).length) { window.showToast('No changes to save', 'error'); return; }
+
+        setLoading(btnId, true);
+        try {
+          await window.adminFetch('/settings', { method: 'PUT', body: JSON.stringify(updates) });
+          window.showToast('Settings saved!', 'success');
+        } catch(e) {
+          window.showToast(e.message || 'Failed to save', 'error');
+        }
+        setLoading(btnId, false);
+      }
+
+      var generalBtn = getEl('save-general');
+      var socialBtn = getEl('save-social');
+      if (generalBtn) {
+        generalBtn.dataset.originalText = generalBtn.textContent;
+        generalBtn.addEventListener('click', function() { saveSettings('general'); });
+      }
+      if (socialBtn) {
+        socialBtn.dataset.originalText = socialBtn.textContent;
+        socialBtn.addEventListener('click', function() { saveSettings('social'); });
+      }
+
+      loadSettings();
+    })();
+  </script>
+</AdminLayout>

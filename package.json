@@ -1,0 +1,31 @@
+{
+  "name": "hackmate",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,astro -c blue,green \"npm run admin:api\" \"astro dev\"",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "admin:api": "npm --prefix admin-api run dev",
+    "admin:frontend": "cd admin && npm run dev",
+    "admin:dev": "concurrently -n api,frontend,astro -c blue,green,yellow \"npm run admin:api\" \"npm run admin:frontend\" \"npm run dev\"",
+    "admin:build": "cd admin && npm run build",
+    "admin:api:install": "cd admin-api && npm install",
+    "admin:frontend:install": "cd admin && npm install",
+    "admin:setup": "npm run admin:api:install && npm run admin:frontend:install",
+    "postinstall": "npm run admin:setup"
+  },
+  "dependencies": {
+    "@astrojs/node": "^10.1.4",
+    "@tailwindcss/vite": "^4.3.0",
+    "astro": "^6.4.6",
+    "tailwindcss": "^4.3.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}

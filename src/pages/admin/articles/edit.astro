@@ -1,0 +1,196 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Edit Article" page="articles">
+  <div id="loading-state" class="flex items-center justify-center py-16">
+    <div class="h-8 w-8 animate-spin rounded-full border-b-2 border-[#00b4d8]"></div>
+  </div>
+
+  <form id="article-form" class="hidden space-y-6 max-w-4xl">
+    <input type="hidden" id="article-id" />
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="admin-card p-5 space-y-4">
+          <div>
+            <label class="admin-label" for="title">Title</label>
+            <input id="title" class="admin-input text-lg font-medium" required />
+          </div>
+          <div>
+            <label class="admin-label" for="slug">Slug</label>
+            <input id="slug" class="admin-input font-mono text-sm" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="admin-label" for="content" style="margin-bottom:0">Content</label>
+              <button type="button" id="preview-toggle" class="admin-btn admin-btn-secondary admin-btn-xs">Preview</button>
+            </div>
+            <textarea id="content" class="admin-input" rows="16" style="font-family:'JetBrains Mono',monospace;font-size:0.875rem;line-height:1.7;resize:vertical;"></textarea>
+            <div id="preview-pane" class="hidden admin-card p-4" style="font-size:0.875rem;line-height:1.7;min-height:16rem;white-space:pre-wrap;word-wrap:break-word;font-family:'Inter',sans-serif"></div>
+          </div>
+          <div>
+            <label class="admin-label" for="excerpt">Excerpt</label>
+            <textarea id="excerpt" class="admin-input" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="admin-card p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white" style="font-family:'Plus Jakarta Sans',sans-serif;">SEO Settings</h3>
+          <div><label class="admin-label" for="metaTitle">Meta Title</label><input id="metaTitle" class="admin-input" /></div>
+          <div><label class="admin-label" for="metaDesc">Meta Description</label><textarea id="metaDesc" class="admin-input" rows="2"></textarea></div>
+          <div><label class="admin-label" for="focusKeyword">Focus Keyword</label><input id="focusKeyword" class="admin-input" /></div>
+        </div>
+      </div>
+      <div class="space-y-4">
+        <div class="admin-card p-5 space-y-3">
+          <h3 class="text-sm font-semibold text-white" style="font-family:'Plus Jakarta Sans',sans-serif;">Publish</h3>
+          <div>
+            <label class="admin-label" for="status">Status</label>
+            <select id="status" class="admin-input">
+              <option value="DRAFT">Draft</option>
+              <option value="PUBLISHED">Publish</option>
+              <option value="SCHEDULED">Schedule</option>
+              <option value="ARCHIVED">Archive</option>
+            </select>
+          </div>
+          <div id="schedule-field" class="hidden">
+            <label class="admin-label" for="scheduledAt">Schedule Date</label>
+            <input id="scheduledAt" class="admin-input" type="datetime-local" />
+          </div>
+          <div>
+            <label class="admin-label" for="categoryId">Category</label>
+            <select id="categoryId" class="admin-input"><option value="">None</option></select>
+          </div>
+          <div>
+            <label class="admin-label" for="tags">Tags (comma separated)</label>
+            <input id="tags" class="admin-input" />
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="admin-btn admin-btn-primary flex-1">Update</button>
+          <button type="button" id="delete-btn" class="admin-btn admin-btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <script>
+    (async function() {
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get('id');
+      if (!id) { document.getElementById('loading-state').innerHTML = '<p class="text-red-400">No article ID provided.</p>'; return; }
+
+      var form = document.getElementById('article-form');
+      var loading = document.getElementById('loading-state');
+      var contentEl = document.getElementById('content');
+      var previewEl = document.getElementById('preview-pane');
+      var previewToggle = document.getElementById('preview-toggle');
+      var showingPreview = false;
+
+      previewToggle.addEventListener('click', function() {
+        showingPreview = !showingPreview;
+        contentEl.classList.toggle('hidden', showingPreview);
+        previewEl.classList.toggle('hidden', !showingPreview);
+        previewToggle.textContent = showingPreview ? 'Edit' : 'Preview';
+        if (showingPreview) {
+          previewEl.textContent = contentEl.value || '(empty)';
+        }
+      });
+
+      try {
+        var result = await window.adminFetch('/articles/' + id);
+        if (!result || !result.article) throw new Error('Article not found');
+        var article = result.article;
+
+        document.getElementById('article-id').value = article.id;
+        document.getElementById('title').value = article.title || '';
+        document.getElementById('slug').value = article.slug || '';
+        document.getElementById('content').value = article.content || '';
+        document.getElementById('excerpt').value = article.excerpt || '';
+        document.getElementById('status').value = article.status || 'DRAFT';
+        document.getElementById('scheduledAt').value = article.scheduledAt ? article.scheduledAt.slice(0, 16) : '';
+        document.getElementById('schedule-field').classList.toggle('hidden', article.status !== 'SCHEDULED');
+        document.getElementById('metaTitle').value = article.metaTitle || '';
+        document.getElementById('metaDesc').value = article.metaDesc || '';
+        document.getElementById('focusKeyword').value = article.focusKeyword || '';
+
+        // Load categories
+        try {
+          var catsData = await window.adminFetch('/categories');
+          var cats = catsData && catsData.categories ? catsData.categories : [];
+          var catSel = document.getElementById('categoryId');
+          if (cats && cats.length) {
+            cats.forEach(function(c) {
+              var opt = document.createElement('option');
+              opt.value = c.id;
+              opt.textContent = c.name;
+              if (c.id === article.categoryId) opt.selected = true;
+              catSel.appendChild(opt);
+            });
+          }
+        } catch(e) {}
+
+        // Load tags
+        if (article.tags && article.tags.length) {
+          document.getElementById('tags').value = article.tags.map(function(t) { return t.name || t.tag?.name || t; }).join(', ');
+        }
+
+        loading.classList.add('hidden');
+        form.classList.remove('hidden');
+
+        document.getElementById('status').addEventListener('change', function() {
+          document.getElementById('schedule-field').classList.toggle('hidden', this.value !== 'SCHEDULED');
+        });
+
+        form.addEventListener('submit', async function(e) {
+          e.preventDefault();
+          var btn = e.target.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = 'Updating...';
+
+          var tagStr = document.getElementById('tags').value.trim();
+          var tagNames = tagStr ? tagStr.split(',').map(function(t) { return t.trim(); }).filter(Boolean) : [];
+
+          try {
+            await window.adminFetch('/articles/' + id, {
+              method: 'PUT',
+              body: JSON.stringify({
+                title: document.getElementById('title').value,
+                slug: document.getElementById('slug').value || undefined,
+                content: contentEl.value,
+                excerpt: document.getElementById('excerpt').value,
+                status: document.getElementById('status').value,
+                categoryId: document.getElementById('categoryId').value || null,
+                metaTitle: document.getElementById('metaTitle').value,
+                metaDesc: document.getElementById('metaDesc').value,
+                focusKeyword: document.getElementById('focusKeyword').value,
+                scheduledAt: document.getElementById('status').value === 'SCHEDULED' ? document.getElementById('scheduledAt').value : null,
+                tags: tagNames,
+              }),
+            });
+            window.showToast('Article updated!', 'success');
+            btn.disabled = false;
+            btn.textContent = 'Update';
+          } catch(e) {
+            window.showToast(e.message || 'Failed to update', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Update';
+          }
+        });
+
+        document.getElementById('delete-btn').addEventListener('click', function() {
+          window.showConfirm('Delete Article?', 'This action cannot be undone.', async function() {
+            try {
+              await window.adminFetch('/articles/' + id, { method: 'DELETE' });
+              window.showToast('Article deleted', 'success');
+              setTimeout(function() { window.location.href = '/admin/articles'; }, 500);
+            } catch(e) {
+              window.showToast(e.message || 'Failed to delete', 'error');
+            }
+          });
+        });
+      } catch(e) {
+        loading.innerHTML = '<p class="text-red-400">Failed to load article: ' + window.escapeHtml(e.message) + '</p>';
+      }
+    })();
+  </script>
+</AdminLayout>
